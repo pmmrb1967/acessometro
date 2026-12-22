@@ -42,3 +42,31 @@ therefore the right source for R7 and R9.
   longer while the PC is on loses events. Consider a larger log, with approval.
 - **Chrome Remote Desktop reconnects often:** 33 connections in 7 days. R3
   grouping needs a decision before Phase 1 rules are written.
+
+## Triggered events
+
+Triggered on 2026-12-22 and exported with `agent/scripts/export-samples.ps1`.
+
+| Action | Result | Evidence |
+|---|---|---|
+| Wrong password at the lock screen | Confirmed | 4625, type 2, SubStatus `0xc000006a` |
+| Wrong Windows Hello PIN | Confirmed | The same 4625, plus HelloForBusiness/Operational 7001 (error) |
+| Correct PIN or password at the lock screen | Confirmed | 4624, type 2 |
+| Chrome Remote Desktop connected / disconnected | Confirmed | Application, `chromoting`, 1 / 2 |
+| Chrome Remote Desktop route | Confirmed | `chromoting` 4: client and host address, connection type |
+
+Not tested: a fingerprint or face that is not recognised.
+
+What the collectors and rules must handle:
+
+- **Unlocking is type 2 here, not type 7.** No type 7 event appeared.
+- **One login writes two 4624 events** for an administrator, one per token
+  (`ElevatedToken` differs). Count them as one.
+- **Not every 4624 or 4625 of type 2 is a sign-in.** Changing a password or
+  enrolling a PIN also writes them. Sign-ins at the lock screen had
+  `LogonProcessName` = `User32`; the others had `Advapi`.
+- **Unlocking through Chrome Remote Desktop looks local.** A 4624 written during
+  a remote session had type 2 and address `127.0.0.1`, like one at the keyboard.
+  Only the `chromoting` events show that someone was connected remotely.
+- **`chromoting` fields have no names.** They must be read by position, an
+  exception to the rule of reading by name. Validate the number of fields.
