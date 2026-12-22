@@ -64,6 +64,7 @@ The PC has a conda installation. **Do not use the `base` environment** or instal
 ```powershell
 # Phase 0 survey (elevated, to include the Security log)
 powershell -NoProfile -File agent\scripts\survey-events.ps1
+powershell -NoProfile -File agent\scripts\export-samples.ps1    # raw XML with personal data, to captures/
 
 # Agent (inside agent/)
 uv sync

@@ -66,22 +66,22 @@ Always check that the function exists before calling it. The badge shows **unhan
 
 **Goal:** prove with real events that each detection is possible, before writing the agent. Read-only.
 
-### Events to confirm
+### Events
 
-| What | Channel | ID to confirm |
-|---|---|---|
-| Successful login | Security | 4624 (type 2 local, 7 unlock, 10 RDP, 11 cached) |
-| Failed login | Security | 4625 |
-| Account locked out | Security | 4740 |
-| Account created / deleted | Security | 4720 / 4726 |
-| Added to local group | Security | 4732 (filter by SID `S-1-5-32-544`) |
-| Security log cleared | Security | 1102 |
-| New service | System | 7045 |
-| RDP session: logon, disconnect, reconnect | TerminalServices-LocalSessionManager/Operational | 21, 24, 25 |
-| Chrome Remote Desktop: connected, disconnected, denied | Application, source `chromoting` | 1 / 2 / 3 |
-| Threat detected / protection turned off | Windows Defender/Operational | 1116 / 5001 |
-| Firewall turned off | Windows Firewall With Advanced Security/Firewall | 2003 / 2082 (profile setting changed; the setting that means "off" is still to be confirmed) |
-| Sleep / shutdown | System | 42 / 1074 |
+| What | Channel | ID | Result |
+|---|---|---|---|
+| Successful login | Security | 4624 (type 2 local, 10 RDP, 11 cached) | **Corrected:** unlocking is type 2 here, not 7. Types 10 and 11 documented, not triggered |
+| Failed login | Security | 4625 | **Confirmed**, password and PIN |
+| Account locked out | Security | 4740 | Documented, not triggered |
+| Account created / deleted | Security | 4720 / 4726 | **Confirmed** |
+| Added to local group | Security | 4732 (filter by SID `S-1-5-32-544`) | **Confirmed** |
+| Security log cleared | Security | 1102 | Documented, not triggered |
+| New service | System | 7045 | **Confirmed** |
+| RDP session: logon, disconnect, reconnect | TerminalServices-LocalSessionManager/Operational | 21, 24, 25 | 21 **confirmed** for local sessions only. The rest documented, not triggered |
+| Chrome Remote Desktop: connected, disconnected, denied | Application, source `chromoting` | 1 / 2 / 3 | **Confirmed** |
+| Threat detected / protection turned off | Windows Defender/Operational | 1116 / 5001 | Documented, not triggered |
+| Firewall turned off | Windows Firewall With Advanced Security/Firewall | 2082, SettingType 1, SettingValue `00000000` | **Confirmed.** 2003 is the older form: documented, not seen |
+| Sleep / shutdown | System | 42 / 1074 | **Confirmed** |
 
 An event counts as **confirmed** when it was seen on this PC. Events that need a risky action to trigger are marked **documented, not triggered**. RDP is disabled on this PC and stays that way.
 
@@ -96,13 +96,13 @@ RDP event 1149 does **not** mean a successful login. Do not use it for that.
 - [x] Confirm whether a failed PIN or Windows Hello attempt creates any event. It may not
 - [x] Anonymise the XML files and store them in `agent/tests/fixtures/`
 - [x] With `curl`, look at a real NextDNS `/profiles/<id>/logs` response and find the field that separates security blocks from ad blocks
-- [ ] Record the results in `docs/decisions/0001-validated-events.md`
+- [x] Record the results in `docs/decisions/0001-validated-events.md`
 
 ### Acceptance criteria
 
-- [ ] There is a sample XML for a failed login and for Chrome Remote Desktop (connected and disconnected)
+- [x] There is a sample XML for a failed login and for Chrome Remote Desktop (connected and disconnected)
 - [ ] Every row of the table is marked as confirmed, corrected or impossible
-- [ ] If anything is impossible, `INTENT.md` has been updated to match
+- [x] If anything is impossible, `INTENT.md` has been updated to match
 
 ---
 

@@ -1,6 +1,6 @@
 # 0001 — Validated events
 
-**Status:** draft, completed as the Phase 0 tasks close.
+**Status:** complete, waiting for the Phase 0 sign-off. The result per event is in the table in `planning/PLAN.md`.
 
 ## Audit policy
 
@@ -73,7 +73,7 @@ What the collectors and rules must handle:
 
 ## Fixtures
 
-`agent/tests/fixtures/` holds 13 real events, anonymised. User, machine, SIDs,
+`agent/tests/fixtures/` holds 18 real events, anonymised. User, machine, SIDs,
 accounts, addresses, activity and logon IDs were replaced and dates were moved
 to January 2026. Order and intervals are real, except for `chromoting-3-denied`,
 which comes from an older event. Record IDs were renumbered across all channels.
@@ -106,3 +106,28 @@ What Phase 2 must handle:
 - **A security block is not proof of an attack.** Dynamic DNS, tunnels and free
   hosting are also used legitimately, so they should not all alert equally.
 - **Use `id`, not `name`:** the display name changes with the language.
+
+## Triggered changes
+
+Triggered on 2026-12-22 with `agent/scripts/trigger-changes.ps1`, which undoes
+each change: a disabled test account and one unused firewall profile.
+
+| Action | Result | Evidence |
+|---|---|---|
+| Create / delete a local account | Confirmed | 4720 / 4726, `TargetSid` is the account |
+| Add an account to Administrators | Confirmed | 4732, `MemberSid` is the account, `TargetSid` = `S-1-5-32-544` |
+| Turn a firewall profile off / on | Confirmed | 2082, `SettingType` 1, `SettingValue` `00000000` / `01000000` |
+
+- **Read `SettingValue`, not `SettingValueString`:** the text ("No", "Yes") may
+  change with the Windows language.
+- **4732 has no member name** for a local account (`MemberName` is `-`). Use
+  `MemberSid`.
+- `Profiles` 1 was the Domain profile. The other values were not tested.
+
+## Consequences
+
+- Nothing in the table proved impossible, so `INTENT.md` does not change.
+- **Not seen on this PC:** 4740, 1102, 1116, 5001, 2003, remote RDP sessions and
+  logon types 10 and 11. Their triggers are risky or need RDP. R8, R9 and the
+  Defender half of R7 therefore start from Microsoft's documentation, without a
+  real fixture, and their tests must say so.
