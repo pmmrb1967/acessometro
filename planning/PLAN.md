@@ -95,7 +95,7 @@ RDP event 1149 does **not** mean a successful login. Do not use it for that.
 - [x] Trigger each case and save the XML: failed login, Chrome Remote Desktop connection, wrong PIN on the lock screen
 - [x] Confirm whether a failed PIN or Windows Hello attempt creates any event. It may not
 - [x] Anonymise the XML files and store them in `agent/tests/fixtures/`
-- [ ] With `curl`, look at a real NextDNS `/profiles/<id>/logs` response and find the field that separates security blocks from ad blocks
+- [x] With `curl`, look at a real NextDNS `/profiles/<id>/logs` response and find the field that separates security blocks from ad blocks
 - [ ] Record the results in `docs/decisions/0001-validated-events.md`
 
 ### Acceptance criteria

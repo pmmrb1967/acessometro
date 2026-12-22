@@ -79,3 +79,30 @@ to January 2026. Order and intervals are real, except for `chromoting-3-denied`,
 which comes from an older event. Record IDs were renumbered across all channels.
 
 `security-4625-browser-check` is the browser false alarm that R1 must ignore.
+
+## NextDNS block reasons
+
+Checked on 2026-12-22 with `agent/scripts/inspect-nextdns.ps1`, by sending 12
+lookups to a separate test profile. The official documentation does not list
+the security reason IDs.
+
+The field is `reasons[].id` in `/profiles/<id>/logs`:
+
+| Kind | Format | Seen |
+|---|---|---|
+| Ads and trackers | `blocklist:` prefix | `blocklist:nextdns-recommended` |
+| Own block list | `denylist` (documented, not seen) | - |
+| Security | Plain ID, no prefix | `threat-intelligence-feeds`, `ai-threat-detection`, `ddns`, `tunneling`, `decentralized-web-gateways`, `free-hosting`, `nad` |
+
+`nad` is taken to mean newly active domains. The other security IDs are unknown.
+
+What Phase 2 must handle:
+
+- **There is no common security marker.** Treat a block as security when a
+  reason is neither `blocklist:*` nor `denylist`. Parental control IDs were not
+  tested and need the same exclusion if that feature is used.
+- **An unknown ID must be shown, never dropped**, because the API is in beta.
+- **A query can have several reasons.** One was blocked by three at once.
+- **A security block is not proof of an attack.** Dynamic DNS, tunnels and free
+  hosting are also used legitimately, so they should not all alert equally.
+- **Use `id`, not `name`:** the display name changes with the language.
