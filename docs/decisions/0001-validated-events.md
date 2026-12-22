@@ -70,3 +70,12 @@ What the collectors and rules must handle:
   Only the `chromoting` events show that someone was connected remotely.
 - **`chromoting` fields have no names.** They must be read by position, an
   exception to the rule of reading by name. Validate the number of fields.
+
+## Fixtures
+
+`agent/tests/fixtures/` holds 13 real events, anonymised. User, machine, SIDs,
+accounts, addresses, activity and logon IDs were replaced and dates were moved
+to January 2026. Order and intervals are real, except for `chromoting-3-denied`,
+which comes from an older event. Record IDs were renumbered across all channels.
+
+`security-4625-browser-check` is the browser false alarm that R1 must ignore.
