@@ -2,7 +2,7 @@
 
 Personal security dashboard: an agent on a Windows PC detects access and sensitive changes, the cloud applies rules and sends alerts, a PWA shows everything.
 
-**Read before starting:** `INTENT.md` (why, and the limits) and `PLAN.md` (current phase and acceptance criteria).
+**Read before starting:** `planning/INTENT.md` (why, and the limits) and `planning/PLAN.md` (current phase and acceptance criteria).
 
 ## How to work
 
@@ -24,7 +24,8 @@ Personal security dashboard: an agent on a Windows PC detects access and sensiti
 
 ```
 acessometro/
-├── INTENT.md  CLAUDE.md  PLAN.md
+├── CLAUDE.md
+├── planning/           INTENT.md and PLAN.md
 ├── agent/              Windows agent (Python)
 │   ├── src/acessometro_agent/
 │   │   ├── collectors/   Event log readers, one module per source
@@ -61,6 +62,9 @@ The PC has a conda installation. **Do not use the `base` environment** or instal
 ## Commands
 
 ```powershell
+# Phase 0 survey (elevated, to include the Security log)
+powershell -NoProfile -File agent\scripts\survey-events.ps1
+
 # Agent (inside agent/)
 uv sync
 uv run pytest

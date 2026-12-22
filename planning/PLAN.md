@@ -78,16 +78,18 @@ Always check that the function exists before calling it. The badge shows **unhan
 | Security log cleared | Security | 1102 |
 | New service | System | 7045 |
 | RDP session: logon, disconnect, reconnect | TerminalServices-LocalSessionManager/Operational | 21, 24, 25 |
-| Chrome Remote Desktop: connected, disconnected, denied | Application, source `chromoting` | **to be discovered** |
+| Chrome Remote Desktop: connected, disconnected, denied | Application, source `chromoting` | 1 / 2 / 3 |
 | Threat detected / protection turned off | Windows Defender/Operational | 1116 / 5001 |
-| Firewall changed | Windows Firewall With Advanced Security/Firewall | **to be discovered** |
+| Firewall turned off | Windows Firewall With Advanced Security/Firewall | 2003 / 2082 (profile setting changed; the setting that means "off" is still to be confirmed) |
 | Sleep / shutdown | System | 42 / 1074 |
+
+An event counts as **confirmed** when it was seen on this PC. Events that need a risky action to trigger are marked **documented, not triggered**. RDP is disabled on this PC and stays that way.
 
 RDP event 1149 does **not** mean a successful login. Do not use it for that.
 
 ### Tasks
 
-- [ ] Read-only PowerShell script that shows the events above for the last 7 days
+- [x] Read-only PowerShell script that shows the events above for the last 7 days
 - [ ] Check the audit policy (`auditpol /get /category:*`) and list what needs enabling. Use GUIDs, because names change with the Windows language
 - [ ] Check which antivirus is active (`Get-MpComputerStatus`): McAfee shows up on the phone and in the browser, and may also be on the PC
 - [ ] Trigger each case and save the XML: failed login, Chrome Remote Desktop connection, wrong PIN on the lock screen
@@ -272,6 +274,7 @@ If yes, before any code: per-user data separation, a signed installer, visible c
 
 ## Open decisions
 
-- [ ] Licence and repository visibility. Suggestion: **private** while it is for personal use only
+- [x] Repository visibility: **public**
+- [ ] Licence
 - [ ] Daily summary time (assumed: 09:00)
 - [ ] Tablet: Android or iPad

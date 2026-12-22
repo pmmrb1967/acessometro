@@ -1,0 +1,15 @@
+# Raw captured events hold real names, IPs and SIDs. Only anonymised
+# fixtures in agent/tests/fixtures/ may be committed.
+/captures/
+*.evtx
+*.xml
+!/agent/tests/fixtures/*.xml
+
+# Secrets
+.env
+.env.*
+.dev.vars
+
+# Python
+__pycache__/
+.venv/
