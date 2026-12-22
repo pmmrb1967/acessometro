@@ -90,7 +90,7 @@ RDP event 1149 does **not** mean a successful login. Do not use it for that.
 ### Tasks
 
 - [x] Read-only PowerShell script that shows the events above for the last 7 days
-- [ ] Check the audit policy (`auditpol /get /category:*`) and list what needs enabling. Use GUIDs, because names change with the Windows language
+- [x] Check the audit policy (`auditpol /get /category:*`) and list what needs enabling. Use GUIDs, because names change with the Windows language
 - [ ] Check which antivirus is active (`Get-MpComputerStatus`): McAfee shows up on the phone and in the browser, and may also be on the PC
 - [ ] Trigger each case and save the XML: failed login, Chrome Remote Desktop connection, wrong PIN on the lock screen
 - [ ] Confirm whether a failed PIN or Windows Hello attempt creates any event. It may not
