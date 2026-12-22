@@ -1,0 +1,119 @@
+# CLAUDE.md — Acessómetro
+
+Personal security dashboard: an agent on a Windows PC detects access and sensitive changes, the cloud applies rules and sends alerts, a PWA shows everything.
+
+**Read before starting:** `INTENT.md` (why, and the limits) and `PLAN.md` (current phase and acceptance criteria).
+
+## How to work
+
+1. Work **only on the active phase** shown at the top of `PLAN.md`. Do not jump ahead.
+2. Before writing code, present a short plan for the task and wait for my OK.
+3. Keep tasks small: one branch and one commit per task, tests included.
+4. At the end of each task, run the checks and update the checkboxes in `PLAN.md`.
+5. A phase only closes when **all** its acceptance criteria pass and I confirm it.
+6. New architecture decisions go to `docs/decisions/NNNN-title.md` (context, decision, consequences).
+7. If something is undefined or contradicts `INTENT.md`, ask. Do not invent requirements.
+
+## Language
+
+- **Everything in the project is in English:** code, UI, alerts, documentation, commits and file names.
+- Keep UI and alert text in a single strings file per component, so another language can be added later.
+- In chat, reply in the language I write in.
+
+## Structure
+
+```
+acessometro/
+├── INTENT.md  CLAUDE.md  PLAN.md
+├── agent/              Windows agent (Python)
+│   ├── src/acessometro_agent/
+│   │   ├── collectors/   Event log readers, one module per source
+│   │   ├── rules/        Detection rules: pure functions, no I/O
+│   │   ├── notifiers/    Telegram (Phase 1), cloud (Phase 2)
+│   │   ├── store.py      Local SQLite: queue, bookmarks, history
+│   │   └── service.py    Windows service
+│   ├── scripts/          Install and uninstall (PowerShell)
+│   └── tests/fixtures/   Real anonymised events, as XML
+├── cloud/              Cloudflare (TypeScript) — from Phase 2
+│   ├── ingest/           Worker that receives agent data and runs the cron
+│   ├── app/              Worker that serves the API and PWA, behind Access
+│   ├── shared/           Types, rules and data access
+│   └── migrations/       D1 migrations
+├── web/                PWA (React + Vite) — from Phase 3
+└── docs/decisions/
+```
+
+Create each folder only when its phase starts.
+
+## Technology
+
+| Part | Choice |
+|---|---|
+| Agent | Python 3.12+, `uv` with its own environment, `pywin32`, `httpx`, SQLite |
+| Cloud | Cloudflare Workers, TypeScript, Hono, D1 |
+| Web | React, TypeScript, Vite, installable PWA |
+| Dashboard login | Cloudflare Access with 2FA |
+| Tests | `pytest` for the agent, `vitest` for cloud and web |
+| Quality | `ruff` and `mypy --strict` for the agent, `eslint` and `tsc --noEmit` elsewhere |
+
+The PC has a conda installation. **Do not use the `base` environment** or install anything into it.
+
+## Commands
+
+```powershell
+# Agent (inside agent/)
+uv sync
+uv run pytest
+uv run ruff check . ; uv run mypy src
+uv run acessometro-agent run       # runs in the console, without installing the service
+uv run acessometro-agent recent    # latest events stored locally
+
+# Cloud (inside cloud/, from Phase 2)
+npm test ; npm run typecheck
+npx wrangler dev
+npx wrangler d1 migrations apply acessometro --local
+```
+
+Update this section when the real commands change.
+
+## Security rules (non-negotiable)
+
+1. **No free-form commands.** The cloud never sends the PC text to execute. Phase 5 actions are a closed list, with parameters validated by the agent.
+2. **The agent opens no ports.** It only makes outbound HTTPS connections.
+3. **Least privilege.** The service runs under the virtual account `NT SERVICE\Acessometro`, in the Event Log Readers group. Never as SYSTEM or administrator.
+4. **Secrets stay out of code and Git.** On the PC, protected by DPAPI and file permissions; in the cloud, with `wrangler secret put`. Never in logs, tests or error messages.
+5. **The NextDNS key lives only in the cloud.** It gives access to the whole account, so it never reaches the browser or the agent.
+6. **All incoming data is hostile.** An attacker may have chosen the user names, machine names and domains: validate, limit size and escape on display. No `dangerouslySetInnerHTML`; SQL always parameterised.
+7. **Telegram and push carry the minimum:** alert type, device and time. No IP, no user name, no domains.
+8. **The `app` Worker validates the Access JWT** on every request. Do not rely only on the protection at the edge.
+9. **New dependencies** need a justification and my OK.
+
+## Never do without asking me
+
+- Install, stop or remove the Windows service on my PC.
+- Change the audit policy, firewall, Defender or Chrome Remote Desktop.
+- Run `wrangler deploy`, migrations on remote D1 or `git push`.
+- Change lists in my real NextDNS profile. For tests, use mocked responses or a test profile.
+
+## Code rules
+
+- Detection rules are **pure functions**: they take events and the time, and return alerts. They must be testable without Windows.
+- Store dates in **UTC, ISO 8601**. Convert to Europe/Lisbon only for display.
+- Every event has a stable `event_uid` (machine + channel + RecordId + creation time). Resending must never create duplicates.
+- Read fields by **name from the event XML**, never from the message text, which changes with the Windows language.
+- Identify system groups and accounts by **SID** (Administrators = `S-1-5-32-544`), not by name.
+- Network failures: store in the local queue and retry with increasing delays. Never lose events or block reading.
+- Always show the age of the data. Old data must never appear as the current state.
+
+## Tests
+
+- Every rule needs three cases: it fires, it does not fire, it does not repeat.
+- Use real events captured in Phase 0, **anonymised** (none of my names, IPs or SIDs).
+- Fixing a bug starts with a test that reproduces it.
+
+## Definition of done
+
+- [ ] Acceptance criterion met and demonstrated
+- [ ] Tests, lint and types pass
+- [ ] No secrets or personal data in the diff
+- [ ] `PLAN.md` updated and documentation consistent
