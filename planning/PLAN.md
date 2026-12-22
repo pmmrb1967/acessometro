@@ -1,6 +1,6 @@
 # PLAN — Acessómetro
 
-**Active phase: 0 — Validation on the PC**
+**Active phase: 1 — Agent with Telegram** (Phase 0 closed on 2026-12-22)
 
 | Phase | Deliverable | Depends on |
 |---|---|---|
@@ -101,7 +101,7 @@ RDP event 1149 does **not** mean a successful login. Do not use it for that.
 ### Acceptance criteria
 
 - [x] There is a sample XML for a failed login and for Chrome Remote Desktop (connected and disconnected)
-- [ ] Every row of the table is marked as confirmed, corrected or impossible
+- [x] Every row of the table is marked as confirmed, corrected, impossible, or documented but not triggered (accepted on 2026-12-22)
 - [x] If anything is impossible, `INTENT.md` has been updated to match
 
 ---

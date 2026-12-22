@@ -1,6 +1,6 @@
 # 0001 — Validated events
 
-**Status:** complete, waiting for the Phase 0 sign-off. The result per event is in the table in `planning/PLAN.md`.
+**Status:** accepted on 2026-12-22. The result per event is in the table in `planning/PLAN.md`.
 
 ## Audit policy
 
