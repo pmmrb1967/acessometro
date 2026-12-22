@@ -21,6 +21,15 @@ Account Lockout failures stay off. Windows locks an account after 10 failures
 in 10 minutes and R1 fires at 5, so the alert comes before the lockout. The
 lockout itself is recorded as 4740.
 
+## Antivirus
+
+Checked on 2026-12-22 with `Get-MpComputerStatus`, Windows Security Center and
+the installed programs.
+
+Defender is the active and only registered antivirus. McAfee is not installed
+on the PC: no program, service or Store app. Defender events 1116 and 5001 are
+therefore the right source for R7 and R9.
+
 ## Findings that affect Phase 1
 
 - **Browsers cause false failed logins.** Chrome and Edge test for a blank
