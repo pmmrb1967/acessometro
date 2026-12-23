@@ -36,6 +36,7 @@ acessometro/
 │   │   ├── store.py      Local SQLite: queue, bookmarks, history
 │   │   ├── summary.py    Daily summary at 09:00
 │   │   ├── runner.py     Main loop, shared by the console and the service
+│   │   ├── logs.py       Log file of the service
 │   │   ├── cli.py        Console commands
 │   │   ├── strings.py    All the text shown to the user
 │   │   └── service.py    Windows service
@@ -78,8 +79,8 @@ uv run pytest
 uv run ruff check . ; uv run ruff format --check . ; uv run mypy
 uv run acessometro-agent run       # runs in the console, without installing the service
 uv run acessometro-agent recent    # channel status, latest alerts and events
-uv run acessometro-agent set-telegram   # asks for the bot token and stores it encrypted
-uv run acessometro-agent test-alert     # sends a test message
+uv run acessometro-agent set-telegram   # elevated; asks for the bot token and stores it encrypted
+uv run acessometro-agent test-alert     # elevated; sends a test message
 
 # Cloud (inside cloud/, from Phase 2)
 npm test ; npm run typecheck

@@ -78,6 +78,9 @@ TELEGRAM_FAILED = "Telegram: {error}"
 TEST_SENT = "Sent. Check your phone."
 WAITING_ALERTS = "Alerts waiting to be sent: {count}"
 
+SERVICE_DISPLAY_NAME = "Acessometro security agent"
+ONLY_WINDOWS_STARTS_IT = "This is the Windows service. In a console use: acessometro-agent run"
+
 RUNNING = "Reading events. Press Ctrl+C to stop."
 STOPPED = "Stopped."
 NO_DATA = "No data yet. Start the agent with: acessometro-agent run"

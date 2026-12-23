@@ -13,8 +13,7 @@ from pathlib import Path
 from threading import Event
 
 from acessometro_agent import strings
-from acessometro_agent.config import Config, ConfigError, parse_config
-from acessometro_agent.notifiers import Sender
+from acessometro_agent.config import ConfigError
 from acessometro_agent.notifiers.telegram import (
     Credentials,
     RejectedError,
@@ -23,6 +22,7 @@ from acessometro_agent.notifiers.telegram import (
     UnreachableError,
     is_token,
 )
+from acessometro_agent.runner import serve
 from acessometro_agent.store import ChannelStatus, Store, StoreError
 
 _CODE_WAIT_SECONDS = 180
@@ -62,41 +62,18 @@ def _default_data() -> Path:
 
 
 def _run(data: Path) -> int:
-    # Imported here so that the other commands and the tests do not need Windows.
-    from acessometro_agent.collectors.windows_log import WindowsLog
-    from acessometro_agent.runner import run
-
-    config = _config(data / "config.toml")
     data.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    with Store(data / "agent.db") as store:
-        credentials = _credentials(data)
-        sender = None
-        if credentials is None:
-            print(strings.TELEGRAM_MISSING)
-        else:
-            sender = Sender(store, Telegram(credentials.token), credentials.chat_id)
-        print(strings.RUNNING)
-        try:
-            run(WindowsLog(), store, config, Event(), sender)
-        except KeyboardInterrupt:
-            print(strings.STOPPED)
+    print(strings.RUNNING)
+    try:
+        serve(data, Event())
+    except KeyboardInterrupt:
+        print(strings.STOPPED)
     return 0
 
 
-def _credentials(data: Path) -> Credentials | None:
-    from acessometro_agent.notifiers.credentials import CredentialsError, load
-
-    try:
-        return load(data / "telegram.bin")
-    except CredentialsError as error:
-        # Detection must go on. The alerts wait in the queue.
-        print(error, file=sys.stderr)
-        return None
-
-
 def _set_telegram(data: Path) -> int:
-    from acessometro_agent.notifiers.credentials import save
+    from acessometro_agent.notifiers.credentials import CredentialsError, save
 
     token = getpass(strings.ASK_BOT).strip()
     if not is_token(token):
@@ -114,26 +91,29 @@ def _set_telegram(data: Path) -> int:
             print(strings.CODE_NOT_SEEN, file=sys.stderr)
             return 1
         time.sleep(2)
-    save(data / "telegram.bin", Credentials(token, chat_id))
+    try:
+        save(data / "telegram.bin", Credentials(token, chat_id))
+    except CredentialsError as error:
+        print(error, file=sys.stderr)
+        return 1
     print(strings.TELEGRAM_SAVED)
     return 0
 
 
 def _test_alert(data: Path) -> int:
-    credentials = _credentials(data)
+    from acessometro_agent.notifiers.credentials import CredentialsError, load
+
+    try:
+        credentials = load(data / "telegram.bin")
+    except CredentialsError as error:
+        print(error, file=sys.stderr)
+        return 1
     if credentials is None:
         print(strings.TELEGRAM_MISSING)
         return 1
     Telegram(credentials.token).send(credentials.chat_id, strings.TEST_ALERT)
     print(strings.TEST_SENT)
     return 0
-
-
-def _config(path: Path) -> Config:
-    if not path.exists():
-        return Config()
-    # "-sig": Notepad and PowerShell may add a byte order mark.
-    return parse_config(path.read_text(encoding="utf-8-sig"))
 
 
 def _recent(data: Path, limit: int) -> int:

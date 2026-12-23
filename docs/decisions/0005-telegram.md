@@ -13,8 +13,8 @@
 - **Wrong token or blocked bot:** the queue pauses for up to 15 minutes.
 - **One message refused:** only that one waits, as described in 0002.
 - **At most 5 messages every 10 seconds**, below Telegram's limits.
-- **The bot token is encrypted with DPAPI** for the account that ran
-  `set-telegram`. It is part of every Telegram address, so the request log of
+- **The bot token is encrypted with DPAPI** (since 0007, for this PC and with
+  its own file permissions). It is part of every Telegram address, so the request log of
   `httpx` is off and errors never carry the address.
 - **The chat is confirmed with a random code.** Bots are public, and anyone can
   write to them, so a name is not proof.
@@ -26,8 +26,6 @@
 
 - An alert can arrive twice if Telegram accepts it and the answer is lost.
 - Telegram, a third party, sees the alert type, device name and time.
-- The service runs under another account and cannot read this token. The
-  installer must store it again for that account.
 - After `set-telegram`, a running agent must be restarted.
 
 ## Check with the real bot

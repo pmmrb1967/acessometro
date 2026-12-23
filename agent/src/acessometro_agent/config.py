@@ -3,6 +3,7 @@
 import tomllib
 from dataclasses import dataclass, fields
 from datetime import timedelta
+from pathlib import Path
 
 
 class ConfigError(ValueError):
@@ -36,6 +37,13 @@ class Config:
 
 _MAXIMUM = {"failed_logins": 100}
 _MAXIMUM_MINUTES = 24 * 60
+
+
+def load_config(path: Path) -> Config:
+    if not path.exists():
+        return Config()
+    # "-sig": Notepad and PowerShell may add a byte order mark.
+    return parse_config(path.read_text(encoding="utf-8-sig"))
 
 
 def parse_config(text: str) -> Config:

@@ -282,7 +282,7 @@ def test_credentials_are_encrypted_on_disk(tmp_path: Path) -> None:
 
     path = tmp_path / "telegram.bin"
     assert load(path) is None
-    save(path, Credentials(TOKEN, 42))
+    save(path, Credentials(TOKEN, 42), access="D:P(A;;FA;;;OW)")
 
     assert load(path) == Credentials(TOKEN, 42)
     content = path.read_bytes()

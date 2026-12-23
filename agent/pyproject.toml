@@ -41,5 +41,15 @@ files = ["src", "tests"]
 
 [[tool.mypy.overrides]]
 # pywin32 has no type information.
-module = ["pywintypes", "win32crypt", "win32evtlog"]
+module = [
+    "pywintypes",
+    "servicemanager",
+    "win32con",
+    "win32crypt",
+    "win32evtlog",
+    "win32file",
+    "win32security",
+    "win32service",
+    "win32serviceutil",
+]
 ignore_missing_imports = true

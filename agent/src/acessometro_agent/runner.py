@@ -4,11 +4,14 @@ import logging
 import platform
 import sqlite3
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from threading import Event
 
+from acessometro_agent import strings
 from acessometro_agent.collectors import Collector, EventLog
-from acessometro_agent.config import Config
+from acessometro_agent.config import Config, load_config
 from acessometro_agent.notifiers import Sender
+from acessometro_agent.notifiers.telegram import Telegram
 from acessometro_agent.store import Store
 from acessometro_agent.summary import queue_summary
 
@@ -16,6 +19,28 @@ INTERVAL_SECONDS = 10
 _PRUNE_EVERY = timedelta(days=1)
 
 _logger = logging.getLogger(__name__)
+
+
+def serve(data: Path, stop: Event) -> None:
+    """Run the agent on this PC with the files in `data`, until `stop` is set."""
+    # Imported here so that the tests of the loop do not need Windows.
+    from acessometro_agent.collectors.windows_log import WindowsLog
+    from acessometro_agent.notifiers.credentials import CredentialsError, load
+
+    config = load_config(data / "config.toml")
+    with Store(data / "agent.db") as store:
+        sender = None
+        try:
+            credentials = load(data / "telegram.bin")
+        except CredentialsError as error:
+            # Detection must go on. The alerts wait in the queue.
+            _logger.error("Telegram: %s", error)
+        else:
+            if credentials is None:
+                _logger.warning(strings.TELEGRAM_MISSING)
+            else:
+                sender = Sender(store, Telegram(credentials.token), credentials.chat_id)
+        run(WindowsLog(), store, config, stop, sender)
 
 
 def run(

@@ -138,7 +138,7 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 - [x] Telegram notifier: retry on failure and message rate limit
 - [x] Daily summary at 09:00 (also acts as a sign of life)
 - [x] `run`, `recent`, `set-telegram` and `test-alert` commands
-- [ ] Windows service under the `NT SERVICE\Acessometro` account
+- [ ] Windows service under the `NT SERVICE\Acessometro` account (code ready, not installed yet)
 - [ ] `install.ps1` and `uninstall.ps1`: code in `Program Files`, data in `ProgramData`, restricted permissions, auditing enabled only where needed and restored on uninstall
 - [ ] `docs/installation.md`, including how to create the bot and get the `chat_id`
 

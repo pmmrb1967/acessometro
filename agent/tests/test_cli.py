@@ -7,6 +7,7 @@ import pytest
 
 from acessometro_agent.cli import main
 from acessometro_agent.events import parse_event
+from acessometro_agent.notifiers import credentials
 from acessometro_agent.rules import AlertGroup, Level
 from acessometro_agent.store import Store
 
@@ -83,6 +84,8 @@ def test_set_telegram_then_test_alert(
 ) -> None:
     monkeypatch.setattr("acessometro_agent.cli.Telegram", FakeTelegram)
     monkeypatch.setattr("acessometro_agent.cli.getpass", lambda _: f" {TOKEN} ")
+    # The real permissions need an administrator.
+    monkeypatch.setattr(credentials.save, "__defaults__", ("D:P(A;;FA;;;OW)",))
 
     assert main(["test-alert", "--data", str(tmp_path)]) == 1
     assert "set-telegram" in capsys.readouterr().out
