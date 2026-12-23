@@ -133,7 +133,7 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 
 - [x] `agent/` project with `uv`, `ruff`, `mypy`, `pytest`, and the event XML parser (`events.py`)
 - [x] `store.py`: SQLite with events, send queue and a read bookmark per channel
-- [ ] One collector per channel, resuming at the right point after a restart
+- [x] One collector per channel, resuming at the right point after a restart
 - [x] Rules R1 to R10 as pure functions, with tests
 - [ ] Telegram notifier: retry on failure and message rate limit
 - [ ] Daily summary at 09:00 (also acts as a sign of life)

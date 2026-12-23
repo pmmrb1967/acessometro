@@ -8,12 +8,12 @@ from collections.abc import Iterable
 
 from acessometro_agent.config import Config
 from acessometro_agent.events import WindowsEvent
-from acessometro_agent.rules.access import access_rules
+from acessometro_agent.rules.access import access_rules, is_login
 from acessometro_agent.rules.changes import change_rules
 from acessometro_agent.rules.grouping import AlertGroup, group
 from acessometro_agent.rules.model import Detection, Level
 
-__all__ = ["AlertGroup", "Detection", "Level", "evaluate", "group"]
+__all__ = ["AlertGroup", "Detection", "Level", "evaluate", "group", "is_login"]
 
 
 def evaluate(

@@ -3,10 +3,15 @@ name = "acessometro-agent"
 version = "0.1.0"
 description = "Windows agent that detects access and sensitive changes on a PC"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pywin32>=312 ; sys_platform == 'win32'",
+]
 
 [dependency-groups]
 dev = ["mypy", "pytest", "ruff"]
+
+[project.scripts]
+acessometro-agent = "acessometro_agent.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.11.4,<0.12"]
@@ -32,3 +37,8 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "DTZ", "RUF", "SIM", "PT"]
 [tool.mypy]
 strict = true
 files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+# pywin32 has no type information. Only collectors/windows_log.py uses it.
+module = ["pywintypes", "win32evtlog"]
+ignore_missing_imports = true

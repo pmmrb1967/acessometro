@@ -207,3 +207,17 @@ def test_errors_do_not_reveal_content() -> None:
         parse_event(synthetic(event_id="private-value"))
 
     assert "private-value" not in str(caught.value)
+
+
+@pytest.mark.parametrize("bad", ["\x01", "\x00", "\ufffe", "\ud800", "&#x1;", "&#1;", "&#xFFFF;"])
+def test_characters_that_xml_forbids_do_not_hide_an_event(bad: str) -> None:
+    # The user name of a failed login is chosen by whoever tries to get in.
+    data = f'<EventData><Data Name="TargetUserName">a{bad}b</Data></EventData>'
+
+    assert parse_event(synthetic(data=data)).fields == {"TargetUserName": "a\ufffdb"}
+
+
+def test_allowed_characters_are_not_changed() -> None:
+    data = '<EventData><Data Name="A">\u00e7\t\U0001f600&#233;&amp;#1;</Data></EventData>'
+
+    assert parse_event(synthetic(data=data)).fields == {"A": "\u00e7\t\U0001f600\u00e9&#1;"}

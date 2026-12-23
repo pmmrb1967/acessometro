@@ -41,7 +41,7 @@ def _logins(events: Sequence[WindowsEvent], config: Config) -> Iterator[Detectio
         elif (
             last_burst is not None
             and event.created_at - last_burst <= config.success_window
-            and _is_login(event)
+            and is_login(event)
             and not _is_second_token(event, events)
         ):
             yield detection("R2", Level.CRITICAL, event)
@@ -60,7 +60,7 @@ def _is_failed_login(event: WindowsEvent) -> bool:
     return not browser_check
 
 
-def _is_login(event: WindowsEvent) -> bool:
+def is_login(event: WindowsEvent) -> bool:
     """A person got in. After R1 it is better to include too much than too little."""
     return (
         (event.provider, event.event_id) == (_SECURITY, 4624)
@@ -74,7 +74,7 @@ def _is_second_token(event: WindowsEvent, events: Sequence[WindowsEvent]) -> boo
     linked = event.fields.get("TargetLinkedLogonId", "0x0")
     return linked != "0x0" and any(
         other.fields.get("TargetLogonId") == linked
-        and _is_login(other)
+        and is_login(other)
         and timedelta(0) <= event.created_at - other.created_at <= timedelta(seconds=5)
         and (other.created_at, other.record_id) < (event.created_at, event.record_id)
         for other in events

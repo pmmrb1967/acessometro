@@ -28,12 +28,15 @@ acessometro/
 ├── planning/           INTENT.md and PLAN.md
 ├── agent/              Windows agent (Python)
 │   ├── src/acessometro_agent/
-│   │   ├── collectors/   Event log readers, one module per source
+│   │   ├── collectors/   Event log reader; sources.py lists the channels and events
 │   │   ├── rules/        Detection rules: pure functions, no I/O
 │   │   ├── notifiers/    Telegram (Phase 1), cloud (Phase 2)
 │   │   ├── events.py     Event XML parser: pure function, no I/O
 │   │   ├── config.py     Limits read from a TOML file
 │   │   ├── store.py      Local SQLite: queue, bookmarks, history
+│   │   ├── runner.py     Main loop, shared by the console and the service
+│   │   ├── cli.py        Console commands
+│   │   ├── strings.py    All the text shown to the user
 │   │   └── service.py    Windows service
 │   ├── scripts/          Install and uninstall (PowerShell)
 │   └── tests/fixtures/   Real anonymised events, as XML
@@ -73,7 +76,7 @@ uv sync
 uv run pytest
 uv run ruff check . ; uv run ruff format --check . ; uv run mypy
 uv run acessometro-agent run       # runs in the console, without installing the service
-uv run acessometro-agent recent    # latest events stored locally
+uv run acessometro-agent recent    # channel status, latest alerts and events
 
 # Cloud (inside cloud/, from Phase 2)
 npm test ; npm run typecheck
@@ -104,7 +107,7 @@ Update this section when the real commands change.
 
 ## Code rules
 
-- Detection rules are **pure functions**: they take events and the time, and return alerts. They must be testable without Windows.
+- Detection rules are **pure functions**: they take events, use the time recorded in them, and return alerts. They must be testable without Windows.
 - Store dates in **UTC, ISO 8601**. Convert to Europe/Lisbon only for display.
 - Every event has a stable `event_uid` (machine + channel + RecordId + creation time). Resending must never create duplicates.
 - Read fields by **name from the event XML**, never from the message text, which changes with the Windows language.

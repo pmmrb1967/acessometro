@@ -1,4 +1,4 @@
-"""Local SQLite database: events, send queue and one read bookmark per channel."""
+"""Local SQLite database: events, alert groups, send queue and read bookmarks."""
 
 import json
 import sqlite3
@@ -11,6 +11,7 @@ from types import MappingProxyType, TracebackType
 from typing import Self
 
 from acessometro_agent.events import WindowsEvent
+from acessometro_agent.rules import AlertGroup, Level
 
 RETENTION = timedelta(days=90)
 FIRST_RETRY_DELAY = timedelta(seconds=5)
@@ -36,6 +37,24 @@ CREATE TABLE bookmarks (
     bookmark TEXT NOT NULL
 ) STRICT;
 
+CREATE TABLE alert_groups (
+    key TEXT PRIMARY KEY,
+    rule TEXT NOT NULL,
+    level TEXT NOT NULL,
+    computer TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    first_at TEXT NOT NULL,
+    last_at TEXT NOT NULL,
+    count INTEGER NOT NULL
+) STRICT;
+CREATE INDEX alert_groups_first_at ON alert_groups (first_at);
+
+CREATE TABLE channel_status (
+    channel TEXT PRIMARY KEY,
+    last_ok_at TEXT,
+    error TEXT
+) STRICT;
+
 CREATE TABLE outbox (
     id INTEGER PRIMARY KEY,
     message_key TEXT NOT NULL UNIQUE,
@@ -57,6 +76,13 @@ class QueuedMessage:
     id: int
     payload: str
     attempts: int
+
+
+@dataclass(frozen=True, slots=True)
+class ChannelStatus:
+    channel: str
+    last_ok_at: datetime | None
+    error: str | None
 
 
 class Store:
@@ -131,11 +157,19 @@ class Store:
 
     def recent_events(self, limit: int) -> list[WindowsEvent]:
         """The latest events, newest first."""
-        rows = self._db.execute(
-            "SELECT event_uid, computer, channel, provider, event_id, record_id, created_at,"
-            " fields, field_values FROM events ORDER BY created_at DESC, rowid DESC LIMIT ?",
-            (limit,),
+        return self._events(
+            "SELECT * FROM events ORDER BY created_at DESC, rowid DESC LIMIT ?", limit
         )
+
+    def events_between(self, start: datetime, end: datetime) -> list[WindowsEvent]:
+        """Events in time order, including both limits."""
+        return self._events(
+            "SELECT * FROM events WHERE created_at BETWEEN ? AND ? ORDER BY created_at, rowid",
+            _to_text(start),
+            _to_text(end),
+        )
+
+    def _events(self, query: str, *parameters: str | int) -> list[WindowsEvent]:
         return [
             WindowsEvent(
                 event_uid=row[0],
@@ -148,7 +182,7 @@ class Store:
                 fields=MappingProxyType(json.loads(row[7])),
                 values=tuple(json.loads(row[8])),
             )
-            for row in rows
+            for row in self._db.execute(query, parameters)
         ]
 
     # Bookmarks
@@ -166,6 +200,74 @@ class Store:
             " ON CONFLICT (channel) DO UPDATE SET bookmark = excluded.bookmark",
             (channel, bookmark),
         )
+
+    # Alert groups
+
+    def save_group(self, group: AlertGroup) -> None:
+        self._db.execute(
+            "INSERT INTO alert_groups VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT (key) DO UPDATE SET last_at = excluded.last_at, count = excluded.count",
+            (
+                group.key,
+                group.rule,
+                group.level.value,
+                group.computer,
+                group.subject,
+                _to_text(group.first_at),
+                _to_text(group.last_at),
+                group.count,
+            ),
+        )
+
+    def groups_between(self, start: datetime, end: datetime) -> list[AlertGroup]:
+        """Groups that began in this period, including both limits."""
+        return self._groups(
+            "SELECT * FROM alert_groups WHERE first_at BETWEEN ? AND ? ORDER BY first_at, rowid",
+            _to_text(start),
+            _to_text(end),
+        )
+
+    def recent_groups(self, limit: int) -> list[AlertGroup]:
+        """The latest alerts, newest first."""
+        return self._groups(
+            "SELECT * FROM alert_groups ORDER BY first_at DESC, rowid DESC LIMIT ?", limit
+        )
+
+    def _groups(self, query: str, *parameters: str | int) -> list[AlertGroup]:
+        return [
+            AlertGroup(
+                key=row[0],
+                rule=row[1],
+                level=Level(row[2]),
+                computer=row[3],
+                subject=row[4],
+                first_at=datetime.fromisoformat(row[5]),
+                last_at=datetime.fromisoformat(row[6]),
+                count=row[7],
+            )
+            for row in self._db.execute(query, parameters)
+        ]
+
+    # Channel status
+
+    def set_channel_status(self, channel: str, now: datetime, error: str | None) -> None:
+        """Record a reading. A failed one keeps the time of the last good one."""
+        self._db.execute(
+            "INSERT INTO channel_status VALUES (?, ?, ?) ON CONFLICT (channel) DO UPDATE SET"
+            " last_ok_at = coalesce(excluded.last_ok_at, last_ok_at), error = excluded.error",
+            (channel, _to_text(now) if error is None else None, error),
+        )
+
+    def channel_statuses(self) -> list[ChannelStatus]:
+        rows = self._db.execute(
+            "SELECT channel, last_ok_at, error FROM channel_status ORDER BY channel"
+        )
+        return [
+            ChannelStatus(
+                row[0], None if row[1] is None else datetime.fromisoformat(row[1]), row[2]
+            )
+            for row in rows
+        ]
 
     # Send queue
 
@@ -210,10 +312,11 @@ class Store:
     # Retention
 
     def prune(self, now: datetime) -> None:
-        """Delete events and sent messages past RETENTION. Unsent messages always stay."""
+        """Delete everything past RETENTION, except messages that were not sent."""
         limit = _to_text(now - RETENTION)
         with self.transaction():
             self._db.execute("DELETE FROM events WHERE created_at < ?", (limit,))
+            self._db.execute("DELETE FROM alert_groups WHERE last_at < ?", (limit,))
             self._db.execute("DELETE FROM outbox WHERE sent_at < ?", (limit,))
 
     def _create_schema(self) -> None:

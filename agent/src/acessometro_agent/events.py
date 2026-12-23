@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import xml.etree.ElementTree as ET
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -12,6 +13,10 @@ from types import MappingProxyType
 MAX_XML_CHARS = 256 * 1024
 
 _NS = "{http://schemas.microsoft.com/win/2004/08/events/event}"
+# Characters that XML 1.0 forbids, raw or as a number such as "&#x1;".
+_FORBIDDEN = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+_REFERENCE = re.compile("&#(?:x([0-9A-Fa-f]{1,8})|([0-9]{1,10}));")
+_REPLACEMENT = "\ufffd"
 _MAX_EVENT_ID = 2**16 - 1
 _MAX_RECORD_ID = 2**63 - 1  # the largest integer SQLite can store
 
@@ -44,7 +49,7 @@ def parse_event(xml: str) -> WindowsEvent:
     if "<!DOCTYPE" in xml:
         raise EventParseError("event XML has a document type")
     try:
-        root = ET.fromstring(xml)  # noqa: S314 - size limited, no document type
+        root = ET.fromstring(_allowed_characters(xml))  # noqa: S314 - size limited, no document type
     except (ET.ParseError, ValueError):
         # "from None": the original error can quote the content.
         raise EventParseError("event XML is malformed") from None
@@ -69,6 +74,18 @@ def parse_event(xml: str) -> WindowsEvent:
         fields=MappingProxyType(fields),
         values=values,
     )
+
+
+def _allowed_characters(xml: str) -> str:
+    """Replace what XML forbids. Otherwise a user name with such a character, chosen by an
+    attacker, would make the event unreadable and hide it from the rules."""
+
+    def reference(match: re.Match[str]) -> str:
+        number = int(match[1], 16) if match[1] else int(match[2])
+        allowed = number <= 0x10FFFF and not _FORBIDDEN.match(chr(number))
+        return match[0] if allowed else _REPLACEMENT
+
+    return _REFERENCE.sub(reference, _FORBIDDEN.sub(_REPLACEMENT, xml))
 
 
 def _event_uid(computer: str, channel: str, record_id: int, created_at: datetime) -> str:

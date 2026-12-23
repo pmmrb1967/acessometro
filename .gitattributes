@@ -1,0 +1,2 @@
+# One line ending everywhere, so that edits and diffs stay clean.
+* text=auto eol=lf

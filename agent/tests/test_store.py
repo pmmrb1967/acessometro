@@ -8,7 +8,14 @@ from pathlib import Path
 import pytest
 
 from acessometro_agent.events import WindowsEvent, parse_event
-from acessometro_agent.store import MAX_RETRY_DELAY, RETENTION, Store, StoreError
+from acessometro_agent.rules import AlertGroup, Level
+from acessometro_agent.store import (
+    MAX_RETRY_DELAY,
+    RETENTION,
+    ChannelStatus,
+    Store,
+    StoreError,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 NOW = datetime(2026, 1, 15, 12, 0, tzinfo=UTC)
@@ -238,3 +245,56 @@ def test_refuses_a_database_from_a_newer_version(path: Path) -> None:
 
     with pytest.raises(StoreError, match="newer"):
         Store(path)
+
+
+# Alert groups and channel status
+
+
+def alert_group(key: str, first_at: datetime, count: int = 1) -> AlertGroup:
+    return AlertGroup(
+        key=key,
+        rule="R3",
+        level=Level.WARNING,
+        computer="TEST-PC",
+        subject="chromoting:user@example.com",
+        first_at=first_at,
+        last_at=first_at,
+        count=count,
+    )
+
+
+def test_groups_are_updated_and_found_by_time(store: Store) -> None:
+    store.save_group(alert_group("old", NOW - timedelta(hours=1)))
+    store.save_group(alert_group("new", NOW))
+    store.save_group(alert_group("new", NOW, count=3))
+
+    assert store.groups_between(NOW - timedelta(minutes=30), NOW) == [
+        alert_group("new", NOW, count=3)
+    ]
+
+
+def test_events_between_includes_both_limits(store: Store) -> None:
+    store.add_events([WRONG_PIN, ROUTE, CREATED])
+
+    assert store.events_between(WRONG_PIN.created_at, ROUTE.created_at) == [WRONG_PIN, ROUTE]
+
+
+def test_prune_removes_old_groups(store: Store) -> None:
+    store.save_group(alert_group("old", NOW))
+    store.save_group(alert_group("new", NOW + timedelta(days=1)))
+
+    store.prune(NOW + RETENTION + timedelta(hours=1))
+
+    assert [g.key for g in store.groups_between(NOW, NOW + RETENTION)] == ["new"]
+
+
+def test_channel_status_keeps_the_last_good_reading(store: Store) -> None:
+    later = NOW + timedelta(minutes=1)
+    store.set_channel_status("Security", NOW, None)
+    store.set_channel_status("Security", later, "access denied")
+    store.set_channel_status("System", later, "not found")
+
+    assert store.channel_statuses() == [
+        ChannelStatus("Security", NOW, "access denied"),
+        ChannelStatus("System", None, "not found"),
+    ]
