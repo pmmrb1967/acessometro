@@ -140,16 +140,16 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 - [x] `run`, `recent`, `set-telegram` and `test-alert` commands
 - [x] Windows service under the `NT SERVICE\Acessometro` account
 - [ ] `install.ps1` and `uninstall.ps1`: code in `Program Files`, data in `ProgramData`, restricted permissions, auditing enabled only where needed and restored on uninstall (installed on 2026-12-23; uninstalling is still to be run)
-- [ ] `docs/installation.md`, including how to create the bot and get the `chat_id`
+- [x] `docs/installation.md`, including how to create the bot and get the `chat_id`
 
 ### Acceptance criteria
 
 - [x] 5 deliberate failed logins trigger **one** R1 alert
 - [ ] A Chrome Remote Desktop connection triggers R3 in under 60 s
-- [ ] Creating and deleting a test account triggers R5
+- [x] Creating and deleting a test account triggers R5
 - [ ] After 10 minutes offline, alerts arrive later with no losses or duplicates
 - [ ] After a PC restart, the service starts by itself and does not repeat old events
-- [ ] An unprivileged user cannot change the code or read the secrets
+- [x] An unprivileged user cannot change the code or read the secrets
 - [ ] One week of real use, with thresholds adjusted to the false alarms
 
 ---
