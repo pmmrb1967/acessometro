@@ -11,21 +11,22 @@ My devices already produce security signals, but they are scattered: Windows eve
 
 A personal app that tells me, wherever I am:
 
-1. **Who got into my PC, or tried to**, when and by what route.
+1. **Who got into my PCs, or tried to**, when and by what route.
 2. **What changed that could put me at risk** (accounts, administrators, antivirus, firewall, services).
 3. **Which suspicious connections my devices make**, with the option to block or allow them.
 
 ## User
 
 - Just one: me (Paulo).
-- Devices: Windows 11 PC, Android phone (Samsung) and a tablet.
+- Devices: Windows 11 PCs, Android phone (Samsung) and a tablet.
+- The project is built and validated on one PC first. My other PCs, one of them always on as a server, are added and validated one by one when there is a final version.
 - Legitimate remote access: I installed Chrome Remote Desktop myself.
 
 ## What can be seen on each device
 
 | Device | Access to the device | Domains contacted |
 |---|---|---|
-| Windows PC | Yes, through the agent | Yes, through NextDNS |
+| Windows PCs | Yes, through the agent installed on each one | Yes, once NextDNS is set up on each one |
 | Phone | No, Android does not expose it to a normal app | Yes, through NextDNS |
 | Tablet | No, same reason | Yes, once NextDNS is set up |
 
@@ -60,5 +61,6 @@ The app must show this difference. It must never suggest that it monitors access
 
 - An attacker with administrator rights on the PC can stop the agent. The mitigation is the silence alert, not prevention.
 - Phase 1 has no silence alert yet. The daily summary acts as a sign of life.
+- The agent reads the Windows logs only. It does not watch the network ports of a PC, nor what happens inside containers.
 - NextDNS only sees domains. Direct connections by IP, or through a VPN, do not show up.
 - Third-party dependencies: Cloudflare, NextDNS and Telegram.
