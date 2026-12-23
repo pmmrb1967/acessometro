@@ -1,7 +1,7 @@
 # 0007 — Windows service
 
-**Status:** accepted on 2026-12-23. The code is ready. Running under the service
-account is to be proven when the installer exists.
+**Status:** accepted on 2026-12-23. Running under the service account since then,
+see 0008.
 
 ## Decision
 

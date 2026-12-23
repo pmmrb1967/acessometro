@@ -73,6 +73,10 @@ The PC has a conda installation. **Do not use the `base` environment** or instal
 powershell -NoProfile -File agent\scripts\survey-events.ps1
 powershell -NoProfile -File agent\scripts\export-samples.ps1    # raw XML with personal data, to captures/
 
+# Install or update the service (elevated). -WhatIf shows what it would do
+powershell -NoProfile -ExecutionPolicy Bypass -File agent\scripts\install.ps1 -WhatIf
+powershell -NoProfile -ExecutionPolicy Bypass -File agent\scripts\uninstall.ps1 -WhatIf
+
 # Agent (inside agent/)
 uv sync
 uv run pytest
