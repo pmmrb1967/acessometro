@@ -127,14 +127,14 @@ RDP event 1149 does **not** mean a successful login. Do not use it for that.
 
 Identical alerts are grouped for 30 minutes, with a count. Thresholds live in a configuration file.
 
-R3 always alerts, even when it is me. That is how I can tell my connections from someone else's.
+R3 always alerts, even when it is me. That is how I can tell my connections from someone else's. Repeated connections from the same Google account within 30 minutes are only counted; another account always alerts at once. What counts as identical for each rule is in `docs/decisions/0003-detection-rules.md`.
 
 ### Tasks
 
 - [x] `agent/` project with `uv`, `ruff`, `mypy`, `pytest`, and the event XML parser (`events.py`)
 - [x] `store.py`: SQLite with events, send queue and a read bookmark per channel
 - [ ] One collector per channel, resuming at the right point after a restart
-- [ ] Rules R1 to R10 as pure functions, with tests
+- [x] Rules R1 to R10 as pure functions, with tests
 - [ ] Telegram notifier: retry on failure and message rate limit
 - [ ] Daily summary at 09:00 (also acts as a sign of life)
 - [ ] `run`, `recent` and `test-alert` commands

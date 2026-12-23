@@ -73,7 +73,8 @@ What the collectors and rules must handle:
 
 ## Fixtures
 
-`agent/tests/fixtures/` holds 18 real events, anonymised. User, machine, SIDs,
+`agent/tests/fixtures/` holds real events, anonymised: 18 triggered in Phase 0, plus a service
+installation (7045) added with the rules, with an invented service. User, machine, SIDs,
 accounts, addresses, activity and logon IDs were replaced and dates were moved
 to January 2026. Order and intervals are real, except for `chromoting-3-denied`,
 which comes from an older event. Record IDs were renumbered across all channels.

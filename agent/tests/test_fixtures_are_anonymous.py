@@ -10,7 +10,15 @@ from acessometro_agent.events import parse_event
 FIXTURE_PATHS = sorted((Path(__file__).parent / "fixtures").glob("*.xml"))
 
 ALLOWED_ACCOUNTS = {"testuser", "acessometro-test", "TEST-PC$", "TEST-PC", "SYSTEM", "WORKGROUP"}
-ALLOWED_WELL_KNOWN = {"-", "", "Administrators", "Builtin", "NT AUTHORITY", "Window Manager"}
+ALLOWED_WELL_KNOWN = {
+    "-",
+    "",
+    "Administrators",
+    "Builtin",
+    "LocalSystem",
+    "NT AUTHORITY",
+    "Window Manager",
+}
 ALLOWED_MACHINE_SID = "S-1-5-21-1000000001-1000000002-1000000003-"
 ALLOWED_IPS = {"203.0.113.10", "198.51.100.20", "127.0.0.1"}
 ALLOWED_EMAILS = {"user@example.com"}

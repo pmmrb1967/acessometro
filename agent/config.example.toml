@@ -1,0 +1,6 @@
+# Limits used by the detection rules. These are the defaults.
+[rules]
+failed_logins = 5           # R1: this many failed logins...
+failed_logins_minutes = 10  # ...within this time
+success_minutes = 10        # R2: a successful login up to this long after R1
+group_minutes = 30          # identical alerts within this time are only counted

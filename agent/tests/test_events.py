@@ -46,7 +46,7 @@ def test_every_fixture_parses(path: Path) -> None:
 
 
 def test_all_fixtures_are_found() -> None:
-    assert len(FIXTURE_PATHS) == 18
+    assert len(FIXTURE_PATHS) == 19
 
 
 def test_reads_system_and_named_fields() -> None:

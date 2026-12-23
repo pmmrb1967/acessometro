@@ -1,0 +1,47 @@
+# 0003 — Detection rules and grouping
+
+**Status:** accepted on 2026-12-23.
+
+## Context
+
+`planning/PLAN.md` defines R1 to R10 and says that identical alerts are grouped
+for 30 minutes. It does not say what "identical" means.
+
+## Decision
+
+Two alerts are identical when they have the same rule, computer and subject:
+
+| Rule | Subject | Reason |
+|---|---|---|
+| R1, R2, R8 | None | One alert per computer, whatever the account |
+| R3 | Google account, or Windows user for RDP | Another account always alerts at once |
+| R4 | None | Whoever is denied chooses the account and could flood the phone |
+| R5, R6 | SID of the account | Each new account or administrator matters |
+| R7 | Firewall or antivirus | Turning off three firewall profiles is one action |
+| R9 | Threat ID | |
+| R10 | Service name | |
+
+- **The 30 minutes count from the first alert.** A long attack therefore alerts
+  again every 30 minutes, instead of staying silent.
+- **R1 ignores only the browser check:** code `0xc000006e`, type 2, caused by a
+  signed-in user. The same code from the network or lock screen counts.
+- **R2 accepts any login by a person,** except scheduled tasks and services.
+  Changing the password right after R1 also fires it.
+- **Rules use the time in the events, not the current time.** Events read late
+  still alert, and the same events always give the same result.
+- **An error in the configuration file stops the agent from loading it.** A
+  typing mistake must not silently change a limit.
+
+## Consequences
+
+- **R3 can hide a connection.** Someone who connects with my Google account
+  within 30 minutes of an alert only raises the count. Accepted by the user.
+- The subject can hold personal data, so it never goes in a message.
+- The agent must store the open groups, so that a restart does not repeat them.
+- R8, R9, Defender 5001, firewall 2003 and remote RDP sessions are tested with
+  events built from the templates Windows ships, not with real ones.
+
+## Check with real events
+
+The last 7 days of this PC, without the Security log: 22 Chrome Remote Desktop
+connections gave 10 alerts. The only R7 was the firewall test of Phase 0.

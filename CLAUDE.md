@@ -32,6 +32,7 @@ acessometro/
 │   │   ├── rules/        Detection rules: pure functions, no I/O
 │   │   ├── notifiers/    Telegram (Phase 1), cloud (Phase 2)
 │   │   ├── events.py     Event XML parser: pure function, no I/O
+│   │   ├── config.py     Limits read from a TOML file
 │   │   ├── store.py      Local SQLite: queue, bookmarks, history
 │   │   └── service.py    Windows service
 │   ├── scripts/          Install and uninstall (PowerShell)
