@@ -148,7 +148,7 @@ def test_event_uid_ignores_how_the_time_is_written() -> None:
         synthetic(event_id="70000"),
         synthetic(record_id=""),
         synthetic(record_id="9" * 5000),
-        synthetic(record_id=str(2**64)),
+        synthetic(record_id=str(2**63)),
         synthetic(time="yesterday"),
         synthetic(time="2026-01-15T10:00:00"),
         synthetic(time="0001-01-01T00:00:00+14:00"),

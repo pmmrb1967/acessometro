@@ -13,7 +13,7 @@ MAX_XML_CHARS = 256 * 1024
 
 _NS = "{http://schemas.microsoft.com/win/2004/08/events/event}"
 _MAX_EVENT_ID = 2**16 - 1
-_MAX_RECORD_ID = 2**64 - 1
+_MAX_RECORD_ID = 2**63 - 1  # the largest integer SQLite can store
 
 
 class EventParseError(ValueError):
