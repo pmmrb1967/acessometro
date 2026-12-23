@@ -136,7 +136,7 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 - [x] One collector per channel, resuming at the right point after a restart
 - [x] Rules R1 to R10 as pure functions, with tests
 - [x] Telegram notifier: retry on failure and message rate limit
-- [ ] Daily summary at 09:00 (also acts as a sign of life)
+- [x] Daily summary at 09:00 (also acts as a sign of life)
 - [x] `run`, `recent`, `set-telegram` and `test-alert` commands
 - [ ] Windows service under the `NT SERVICE\Acessometro` account
 - [ ] `install.ps1` and `uninstall.ps1`: code in `Program Files`, data in `ProgramData`, restricted permissions, auditing enabled only where needed and restored on uninstall
@@ -276,5 +276,5 @@ If yes, before any code: per-user data separation, a signed installer, visible c
 
 - [x] Repository visibility: **public**
 - [ ] Licence
-- [ ] Daily summary time (assumed: 09:00)
+- [x] Daily summary time: **09:00**
 - [ ] Tablet: Android or iPad

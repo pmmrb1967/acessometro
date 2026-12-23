@@ -34,6 +34,7 @@ acessometro/
 │   │   ├── events.py     Event XML parser: pure function, no I/O
 │   │   ├── config.py     Limits read from a TOML file
 │   │   ├── store.py      Local SQLite: queue, bookmarks, history
+│   │   ├── summary.py    Daily summary at 09:00
 │   │   ├── runner.py     Main loop, shared by the console and the service
 │   │   ├── cli.py        Console commands
 │   │   ├── strings.py    All the text shown to the user

@@ -2,7 +2,9 @@
 
 import json
 import logging
+from collections.abc import Mapping
 from datetime import datetime, timedelta
+from typing import Any
 
 from acessometro_agent import strings
 from acessometro_agent.notifiers.telegram import (
@@ -87,6 +89,8 @@ class Sender:
 
 def _text_of(payload: str, now: datetime) -> str:
     alert = json.loads(payload)
+    if alert.get("kind") == "summary":
+        return summary_text(alert, now)
     occurred_at = datetime.fromisoformat(alert["occurred_at"])
     return alert_text(alert["rule"], alert["level"], alert["computer"], occurred_at, now)
 
@@ -99,4 +103,29 @@ def alert_text(rule: str, level: str, computer: str, occurred_at: datetime, now:
     ]
     if now - occurred_at > _LATE:
         lines.append(strings.ALERT_LATE.format(age=strings.age(now - occurred_at)))
+    return "\n".join(lines)
+
+
+def summary_text(summary: Mapping[str, Any], now: datetime) -> str:
+    end = datetime.fromisoformat(summary["end"])
+    start = datetime.fromisoformat(summary["start"])
+    lines = [
+        strings.SUMMARY_TITLE,
+        strings.ALERT_DEVICE.format(device=summary["computer"][:_MAX_DEVICE_CHARS]),
+        strings.SUMMARY_FROM.format(time=strings.local_time(start)),
+        strings.SUMMARY_TO.format(time=strings.local_time(end)),
+        "",
+        strings.SUMMARY_ALERTS if summary["alerts"] else strings.SUMMARY_NO_ALERTS,
+    ]
+    for rule, count in summary["alerts"].items():
+        lines.append(strings.SUMMARY_ALERT.format(name=strings.RULE_NAMES[rule], count=count))
+    lines += [
+        strings.SUMMARY_LOGINS.format(count=summary["logins"]),
+        strings.SUMMARY_SERVICES.format(count=summary["services"]),
+        "",
+        strings.SUMMARY_UNREAD if summary["unread"] else strings.SUMMARY_ALL_READ,
+    ]
+    lines += [strings.SUMMARY_CHANNEL.format(channel=channel) for channel in summary["unread"]]
+    if now - end > _LATE:
+        lines.append(strings.SUMMARY_LATE.format(age=strings.age(now - end)))
     return "\n".join(lines)

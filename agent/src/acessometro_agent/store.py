@@ -17,8 +17,9 @@ RETENTION = timedelta(days=90)
 FIRST_RETRY_DELAY = timedelta(seconds=5)
 MAX_RETRY_DELAY = timedelta(minutes=15)
 
-_SCHEMA_VERSION = 1
-_SCHEMA = """
+# One script per version. Never change one that was released: add another.
+_MIGRATIONS = (
+    """
 CREATE TABLE events (
     event_uid TEXT PRIMARY KEY,
     computer TEXT NOT NULL,
@@ -64,7 +65,14 @@ CREATE TABLE outbox (
     sent_at TEXT
 ) STRICT;
 CREATE INDEX outbox_unsent ON outbox (id) WHERE sent_at IS NULL;
-"""
+""",
+    # What the daily summary has already counted.
+    """
+ALTER TABLE events ADD COLUMN reported INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE alert_groups ADD COLUMN reported_count INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX events_unreported ON events (created_at) WHERE reported = 0;
+""",
+)
 
 
 class StoreError(RuntimeError):
@@ -137,7 +145,9 @@ class Store:
         with self.transaction():
             for event in events:
                 cursor = self._db.execute(
-                    "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                    "INSERT INTO events (event_uid, computer, channel, provider, event_id,"
+                    " record_id, created_at, fields, field_values)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
                     " ON CONFLICT (event_uid) DO NOTHING",
                     (
                         event.event_uid,
@@ -205,7 +215,9 @@ class Store:
 
     def save_group(self, group: AlertGroup) -> None:
         self._db.execute(
-            "INSERT INTO alert_groups VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO alert_groups"
+            " (key, rule, level, computer, subject, first_at, last_at, count)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
             " ON CONFLICT (key) DO UPDATE SET last_at = excluded.last_at, count = excluded.count",
             (
                 group.key,
@@ -247,6 +259,26 @@ class Store:
             )
             for row in self._db.execute(query, parameters)
         ]
+
+    # Daily summary
+
+    def unreported_events(self) -> list[WindowsEvent]:
+        """Events that no summary has counted yet, in time order."""
+        return self._events("SELECT * FROM events WHERE reported = 0 ORDER BY created_at, rowid")
+
+    def unreported_alerts(self) -> list[tuple[str, int]]:
+        """The rule and the new detections of each group, since the last summary."""
+        return self._db.execute(
+            "SELECT rule, count - reported_count FROM alert_groups"
+            " WHERE count > reported_count ORDER BY rule"
+        ).fetchall()
+
+    def mark_reported(self) -> None:
+        """Call it in the same transaction as the summary."""
+        self._db.execute("UPDATE events SET reported = 1 WHERE reported = 0")
+        self._db.execute(
+            "UPDATE alert_groups SET reported_count = count WHERE count > reported_count"
+        )
 
     # Channel status
 
@@ -326,13 +358,14 @@ class Store:
     def _create_schema(self) -> None:
         with self.transaction():
             version = self._db.execute("PRAGMA user_version").fetchone()[0]
-            if version > _SCHEMA_VERSION:
+            if version > len(_MIGRATIONS):
                 raise StoreError("the database was created by a newer version of the agent")
-            if version == 0:
-                # Not executescript(): it would commit before running.
-                for statement in _SCHEMA.split(";"):
-                    self._db.execute(statement)
-                self._db.execute(f"PRAGMA user_version = {_SCHEMA_VERSION}")
+            if version < len(_MIGRATIONS):
+                for script in _MIGRATIONS[version:]:
+                    # Not executescript(): it would commit before running.
+                    for statement in script.split(";"):
+                        self._db.execute(statement)
+                self._db.execute(f"PRAGMA user_version = {len(_MIGRATIONS)}")
 
 
 def _to_text(time: datetime) -> str:

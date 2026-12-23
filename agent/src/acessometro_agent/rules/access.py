@@ -18,6 +18,8 @@ _PERSON_SIDS = ("S-1-5-21-", "S-1-12-1-")
 _INTERACTIVE = "2"
 _BATCH_AND_SERVICE = {"4", "5"}
 _ACCOUNT_RESTRICTION = "0xc000006e"
+# Between the two events that Windows writes when an administrator signs in.
+_TOKEN_PAIR = timedelta(seconds=5)
 
 
 def access_rules(events: Sequence[WindowsEvent], config: Config) -> Iterator[Detection]:
@@ -69,13 +71,25 @@ def is_login(event: WindowsEvent) -> bool:
     )
 
 
+def count_logins(events: Sequence[WindowsEvent]) -> int:
+    """How many times a person got in. `events` must be in time order."""
+    count = 0
+    seen: dict[str, datetime] = {}
+    for event in filter(is_login, events):
+        first = seen.get(event.fields.get("TargetLinkedLogonId", "0x0"))
+        if first is None or event.created_at - first > _TOKEN_PAIR:
+            count += 1
+        seen[event.fields.get("TargetLogonId", "")] = event.created_at
+    return count
+
+
 def _is_second_token(event: WindowsEvent, events: Sequence[WindowsEvent]) -> bool:
     """Windows writes two events when an administrator signs in, linked to each other."""
     linked = event.fields.get("TargetLinkedLogonId", "0x0")
     return linked != "0x0" and any(
         other.fields.get("TargetLogonId") == linked
         and is_login(other)
-        and timedelta(0) <= event.created_at - other.created_at <= timedelta(seconds=5)
+        and timedelta(0) <= event.created_at - other.created_at <= _TOKEN_PAIR
         and (other.created_at, other.record_id) < (event.created_at, event.record_id)
         for other in events
     )

@@ -10,6 +10,7 @@ import pytest
 from acessometro_agent.events import WindowsEvent, parse_event
 from acessometro_agent.rules import AlertGroup, Level
 from acessometro_agent.store import (
+    _MIGRATIONS,
     MAX_RETRY_DELAY,
     RETENTION,
     ChannelStatus,
@@ -245,6 +246,22 @@ def test_refuses_a_database_from_a_newer_version(path: Path) -> None:
 
     with pytest.raises(StoreError, match="newer"):
         Store(path)
+
+
+def test_upgrades_a_database_from_the_first_version(path: Path) -> None:
+    db = sqlite3.connect(path)
+    db.executescript(_MIGRATIONS[0] + "PRAGMA user_version = 1;")
+    db.execute(
+        "INSERT INTO alert_groups VALUES ('k', 'R3', 'warning', 'TEST-PC', '',"
+        " '2026-01-15T12:00:00.000000+00:00', '2026-01-15T12:00:00.000000+00:00', 2)"
+    )
+    db.commit()
+    db.close()
+
+    for _ in range(2):
+        with Store(path) as store:
+            assert [group.count for group in store.recent_groups(5)] == [2]
+            assert store.unreported_alerts() == [("R3", 2)]
 
 
 # Alert groups and channel status
