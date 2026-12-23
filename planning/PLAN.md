@@ -131,7 +131,7 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 
 ### Tasks
 
-- [ ] `agent/` project with `uv`, `ruff`, `mypy`, `pytest`
+- [x] `agent/` project with `uv`, `ruff`, `mypy`, `pytest`, and the event XML parser (`events.py`)
 - [ ] `store.py`: SQLite with events, send queue and a read bookmark per channel
 - [ ] One collector per channel, resuming at the right point after a restart
 - [ ] Rules R1 to R10 as pure functions, with tests

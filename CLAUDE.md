@@ -31,6 +31,7 @@ acessometro/
 │   │   ├── collectors/   Event log readers, one module per source
 │   │   ├── rules/        Detection rules: pure functions, no I/O
 │   │   ├── notifiers/    Telegram (Phase 1), cloud (Phase 2)
+│   │   ├── events.py     Event XML parser: pure function, no I/O
 │   │   ├── store.py      Local SQLite: queue, bookmarks, history
 │   │   └── service.py    Windows service
 │   ├── scripts/          Install and uninstall (PowerShell)
@@ -69,7 +70,7 @@ powershell -NoProfile -File agent\scripts\export-samples.ps1    # raw XML with p
 # Agent (inside agent/)
 uv sync
 uv run pytest
-uv run ruff check . ; uv run mypy src
+uv run ruff check . ; uv run ruff format --check . ; uv run mypy
 uv run acessometro-agent run       # runs in the console, without installing the service
 uv run acessometro-agent recent    # latest events stored locally
 
