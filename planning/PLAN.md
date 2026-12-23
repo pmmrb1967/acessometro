@@ -135,16 +135,16 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 - [x] `store.py`: SQLite with events, send queue and a read bookmark per channel
 - [x] One collector per channel, resuming at the right point after a restart
 - [x] Rules R1 to R10 as pure functions, with tests
-- [ ] Telegram notifier: retry on failure and message rate limit
+- [x] Telegram notifier: retry on failure and message rate limit
 - [ ] Daily summary at 09:00 (also acts as a sign of life)
-- [ ] `run`, `recent` and `test-alert` commands
+- [x] `run`, `recent`, `set-telegram` and `test-alert` commands
 - [ ] Windows service under the `NT SERVICE\Acessometro` account
 - [ ] `install.ps1` and `uninstall.ps1`: code in `Program Files`, data in `ProgramData`, restricted permissions, auditing enabled only where needed and restored on uninstall
 - [ ] `docs/installation.md`, including how to create the bot and get the `chat_id`
 
 ### Acceptance criteria
 
-- [ ] 5 deliberate failed logins trigger **one** R1 alert
+- [x] 5 deliberate failed logins trigger **one** R1 alert
 - [ ] A Chrome Remote Desktop connection triggers R3 in under 60 s
 - [ ] Creating and deleting a test account triggers R5
 - [ ] After 10 minutes offline, alerts arrive later with no losses or duplicates

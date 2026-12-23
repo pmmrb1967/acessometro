@@ -1,5 +1,7 @@
+import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 
@@ -54,3 +56,52 @@ def test_run_rejects_a_bad_configuration(
 
     assert main(["run", "--data", str(tmp_path)]) == 1
     assert "failed_logins must be" in capsys.readouterr().err
+
+
+TOKEN = "123456789:" + "FAKE-token_" * 3 + "xx"
+
+
+class FakeTelegram:
+    sent: ClassVar[list[tuple[int, str]]] = []
+
+    def __init__(self, token: str) -> None:
+        assert token == TOKEN
+
+    def bot_name(self) -> str:
+        return "test_bot"
+
+    def chat_that_sent(self, code: str) -> int | None:
+        return 42
+
+    def send(self, chat_id: int, text: str) -> None:
+        self.sent.append((chat_id, text))
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs Windows DPAPI")
+def test_set_telegram_then_test_alert(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("acessometro_agent.cli.Telegram", FakeTelegram)
+    monkeypatch.setattr("acessometro_agent.cli.getpass", lambda _: f" {TOKEN} ")
+
+    assert main(["test-alert", "--data", str(tmp_path)]) == 1
+    assert "set-telegram" in capsys.readouterr().out
+    assert main(["set-telegram", "--data", str(tmp_path)]) == 0
+    assert main(["test-alert", "--data", str(tmp_path)]) == 0
+
+    output = capsys.readouterr()
+    assert "https://t.me/test_bot?start=" in output.out
+    assert TOKEN not in output.out + output.err
+    assert [chat for chat, _ in FakeTelegram.sent] == [42]
+    assert "TEST" in FakeTelegram.sent[0][1]
+
+
+def test_set_telegram_rejects_what_is_not_a_token(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("acessometro_agent.cli.getpass", lambda _: "wrong/../secret")
+
+    assert main(["set-telegram", "--data", str(tmp_path)]) == 1
+    output = capsys.readouterr()
+    assert "does not look like" in output.err
+    assert "secret" not in output.err + output.out

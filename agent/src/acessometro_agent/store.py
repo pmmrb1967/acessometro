@@ -291,6 +291,10 @@ class Store:
         )
         return [QueuedMessage(*row) for row in rows]
 
+    def unsent_count(self) -> int:
+        row = self._db.execute("SELECT count(*) FROM outbox WHERE sent_at IS NULL").fetchone()
+        return int(row[0])
+
     def mark_sent(self, message_id: int, now: datetime) -> None:
         self._db.execute("UPDATE outbox SET sent_at = ? WHERE id = ?", (_to_text(now), message_id))
 

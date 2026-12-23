@@ -1,4 +1,6 @@
-"""All the text shown to the user."""
+"""All the text shown to the user, in the console and in messages."""
+
+from datetime import datetime, timedelta
 
 EVENT_NAMES = {
     ("Microsoft-Windows-Security-Auditing", 4624): "Login",
@@ -34,11 +36,35 @@ RULE_NAMES = {
 }
 UNKNOWN_EVENT = "Other event"
 
+LEVEL_NAMES = {
+    "critical": "\U0001f534 CRITICAL",
+    "warning": "\u26a0\ufe0f WARNING",
+    "info": "\u2139\ufe0f INFO",
+}
+ALERT_DEVICE = "Device: {device}"
+ALERT_TIME = "Time: {time}"
+ALERT_LATE = "Late alert: it happened {age} ago"
+TEST_ALERT = "\u2705 TEST: Acessometro can send alerts to this chat."
+
 DESCRIPTION = "Detects access and sensitive changes on this PC."
 HELP_RUN = "read events in this console until Ctrl+C"
 HELP_RECENT = "show the latest stored alerts and events"
+HELP_SET_TELEGRAM = "connect the agent to your Telegram bot"
+HELP_TEST_ALERT = "send a test message to Telegram"
 HELP_DATA = "folder with the database and config.toml"
 HELP_LIMIT = "how many alerts and events to show"
+
+ASK_BOT = "Bot token (hidden, right-click to paste): "
+BAD_BOT = "That does not look like a bot token. Nothing was saved."
+OPEN_LINK = "Open this link on the phone or PC where you use Telegram and press Start:"
+OR_SEND = "Or send this code to the bot: {code}"
+WAITING_CODE = "Waiting up to 3 minutes..."
+CODE_NOT_SEEN = "The code did not arrive. Nothing was saved. Run the command again."
+TELEGRAM_SAVED = "Connected. Check it with: acessometro-agent test-alert"
+TELEGRAM_MISSING = "Telegram is not set up. Run: acessometro-agent set-telegram"
+TELEGRAM_FAILED = "Telegram: {error}"
+TEST_SENT = "Sent. Check your phone."
+WAITING_ALERTS = "Alerts waiting to be sent: {count}"
 
 RUNNING = "Reading events. Press Ctrl+C to stop."
 STOPPED = "Stopped."
@@ -51,3 +77,16 @@ NO_EVENTS = "No events stored yet."
 OK = "ok"
 NEVER_READ = "never read"
 LAST_READ = "last read {age} ago"
+
+
+def local_time(time: datetime) -> str:
+    """In the time zone of the PC."""
+    return time.astimezone().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def age(duration: timedelta) -> str:
+    seconds = max(int(duration.total_seconds()), 0)
+    for size, unit in ((86400, "d"), (3600, "h"), (60, "min")):
+        if seconds >= size:
+            return f"{seconds // size} {unit}"
+    return f"{seconds} s"

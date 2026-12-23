@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Windows agent that detects access and sensitive changes on a PC"
 requires-python = ">=3.12"
 dependencies = [
+    "httpx>=0.29.0",
     "pywin32>=312 ; sys_platform == 'win32'",
 ]
 
@@ -39,6 +40,6 @@ strict = true
 files = ["src", "tests"]
 
 [[tool.mypy.overrides]]
-# pywin32 has no type information. Only collectors/windows_log.py uses it.
-module = ["pywintypes", "win32evtlog"]
+# pywin32 has no type information.
+module = ["pywintypes", "win32crypt", "win32evtlog"]
 ignore_missing_imports = true
