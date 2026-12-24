@@ -34,5 +34,6 @@ On 2026-12-23 the test message arrived, then the three alerts that were waiting
 in the queue, marked as late. A Chrome Remote Desktop connection made 23 minutes
 after the previous one was only counted, as decided in 0003.
 
-Later that day a live R4 alert was sent about 5 s after the event. R3 uses the
-same path, but its live time is still to be measured, once the service runs.
+Later that day a live R4 alert was sent about 5 s after the event. On 2026-12-24,
+with the service running, a live R3 alert arrived a few seconds after the
+connection, as seen on the phone.
