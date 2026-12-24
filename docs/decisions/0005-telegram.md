@@ -37,3 +37,7 @@ after the previous one was only counted, as decided in 0003.
 Later that day a live R4 alert was sent about 5 s after the event. On 2026-12-24,
 with the service running, a live R3 alert arrived a few seconds after the
 connection, as seen on the phone.
+
+The same day the PC spent 12 minutes offline with two alerts in the queue. Sending
+resumed 1 minute after the network returned, and each alert arrived once, marked
+as late. After a restart the service started by itself and sent nothing again.

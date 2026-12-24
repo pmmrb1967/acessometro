@@ -147,8 +147,8 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 - [x] 5 deliberate failed logins trigger **one** R1 alert
 - [x] A Chrome Remote Desktop connection triggers R3 in under 60 s
 - [x] Creating and deleting a test account triggers R5
-- [ ] After 10 minutes offline, alerts arrive later with no losses or duplicates
-- [ ] After a PC restart, the service starts by itself and does not repeat old events
+- [x] After 10 minutes offline, alerts arrive later with no losses or duplicates
+- [x] After a PC restart, the service starts by itself and does not repeat old events
 - [x] An unprivileged user cannot change the code or read the secrets
 - [ ] One week of real use, with thresholds adjusted to the false alarms
 
