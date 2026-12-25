@@ -76,8 +76,10 @@ Start-Sleep 15
 Remove-LocalUser -Name "test-account"
 ```
 
-Every day at 09:00 a summary arrives. If the PC is off at that time, it arrives
-when the PC is back. **A day without a summary means that something is wrong.**
+Every day at 09:00 a summary arrives. If the PC is off or asleep at that time, it
+arrives when the PC is back. **A day without a summary means that something is
+wrong.** After a restart it can count one login too many, because Windows may sign
+in by itself before you unlock the PC.
 
 ## Change something
 

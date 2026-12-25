@@ -33,4 +33,8 @@ alive, and is also the place for what does not deserve an alert.
   until Phase 2.
 - The first summary starts counting when this version first runs with Telegram.
 - An administrator login writes two events and counts as one.
+- **A restart can add one login.** Windows may sign the user in by itself after a
+  restart and leave the session locked (see 0001). Seen on 2026-12-24. It is not
+  filtered: only the time tells it apart, and ignoring logins just after startup
+  could hide a real one. Counting one too many is the safer mistake.
 - An agent from before this version refuses the upgraded database.

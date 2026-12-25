@@ -70,6 +70,15 @@ What the collectors and rules must handle:
   Only the `chromoting` events show that someone was connected remotely.
 - **`chromoting` fields have no names.** They must be read by position, an
   exception to the rule of reading by name. Validate the number of fields.
+- **Windows can sign the user in by itself after a restart.** On 2026-12-24 it
+  wrote a 4624 pair 12 s after startup, 19 s before the user unlocked the PC. The
+  type, logon process, package, program, address and token fields had the same
+  kind of values as a login by a person. After R1, such a login would also
+  trigger R2.
+- **The RDP session log can cover only about two hours.** On 2026-12-25 its 1 MB
+  was full of event 59, written by the Microsoft account service (`wlidsvc`), up
+  to 862 in an hour. The agent reads every 10 seconds, so this matters only if it
+  is stopped for longer while the PC is on.
 
 ## Fixtures
 
