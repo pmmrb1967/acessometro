@@ -1,7 +1,8 @@
 """R1 to R4: who gets in, and who tries to."""
 
+import re
 from collections import deque
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from datetime import datetime, timedelta
 
 from acessometro_agent.config import Config
@@ -18,6 +19,12 @@ _PERSON_SIDS = ("S-1-5-21-", "S-1-12-1-")
 _INTERACTIVE = "2"
 _BATCH_AND_SERVICE = {"4", "5"}
 _ACCOUNT_RESTRICTION = "0xc000006e"
+_CODE_OF_A_BAD_GUESS = "0xc000006a"
+# Only administrators can write in these folders, so another program cannot pose as these.
+_BROWSER = re.compile(
+    r"c:\\program files( \(x86\))?\\"
+    r"(google\\chrome\\application\\chrome|microsoft\\edge\\application\\msedge)\.exe"
+)
 # Between the two events that Windows writes when an administrator signs in.
 _TOKEN_PAIR = timedelta(seconds=5)
 
@@ -52,14 +59,31 @@ def _logins(events: Sequence[WindowsEvent], config: Config) -> Iterator[Detectio
 def _is_failed_login(event: WindowsEvent) -> bool:
     if (event.provider, event.event_id) != (_SECURITY, 4625):
         return False
-    # Chrome and Edge test for a blank password this way, in the session of the user.
-    # The same code from the network or the lock screen still counts.
-    browser_check = (
-        event.fields.get("SubStatus", "").lower() == _ACCOUNT_RESTRICTION
-        and event.fields.get("LogonType") == _INTERACTIVE
-        and event.fields.get("SubjectUserSid", "").startswith(_PERSON_SIDS)
+    return not _is_browser_check(event.fields)
+
+
+def _is_browser_check(fields: Mapping[str, str]) -> bool:
+    """Chrome and Edge test for a blank password, in the session of the user.
+
+    The same codes from the network or the lock screen still count.
+    """
+    if fields.get("LogonType") != _INTERACTIVE or not fields.get("SubjectUserSid", "").startswith(
+        _PERSON_SIDS
+    ):
+        return False
+    code = fields.get("SubStatus", "").lower()
+    if code == _ACCOUNT_RESTRICTION:
+        return True
+    # With a password on the account, the check looks like a wrong password. Somebody
+    # guessing gives the same code, so everything else must match too.
+    user = fields.get("SubjectUserName", "").lower()
+    return (
+        code == _CODE_OF_A_BAD_GUESS
+        and fields.get("LogonProcessName", "").strip() == "Advapi"
+        and user != ""
+        and fields.get("TargetUserName", "").lower() == user
+        and _BROWSER.fullmatch(fields.get("ProcessName", "").lower()) is not None
     )
-    return not browser_check
 
 
 def is_login(event: WindowsEvent) -> bool:

@@ -35,6 +35,7 @@ therefore the right source for R7 and R9.
 - **Browsers cause false failed logins.** Chrome and Edge test for a blank
   password with an empty login, which Windows records as 4625, type 2,
   SubStatus `0xc000006e` (account restriction). R1 must not count this code.
+  With a password on the account the code is `0xc000006a`: see 0003.
   Source: `password_manager_util_win.cc` in Chromium.
 - **Developer tools can create local accounts.** Some sandboxes do this, so
   R5 can fire for a legitimate install. It should still alert.

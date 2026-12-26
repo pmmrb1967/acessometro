@@ -25,6 +25,10 @@ Two alerts are identical when they have the same rule, computer and subject:
   again every 30 minutes, instead of staying silent.
 - **R1 ignores only the browser check:** code `0xc000006e`, type 2, caused by a
   signed-in user. The same code from the network or lock screen counts.
+- **On an account with a password the check gives `0xc000006a`** (wrong password),
+  the code of somebody guessing. It is ignored only if it is also about the user's
+  own account, through `Advapi`, and comes from Chrome or Edge in `C:\Program
+  Files`, where only administrators can write.
 - **R2 accepts any login by a person,** except scheduled tasks and services.
   Changing the password right after R1 also fires it.
 - **Rules use the time in the events, not the current time.** Events read late
@@ -36,10 +40,21 @@ Two alerts are identical when they have the same rule, computer and subject:
 
 - **R3 can hide a connection.** Someone who connects with my Google account
   within 30 minutes of an alert only raises the count. Accepted by the user.
+- **R1 can miss guesses made through the browser itself:** a malicious program
+  already running as the user that controls the installed Chrome or Edge.
+- A browser installed in the user's folder still counts, because any program of the
+  user could replace it.
 - The subject can hold personal data, so it never goes in a message.
 - The agent must store the open groups, so that a restart does not repeat them.
 - R8, R9, Defender 5001, firewall 2003 and remote RDP sessions are tested with
   events built from the templates Windows ships, not with real ones.
+
+## False alarm on 2026-12-26
+
+Six Edge windows with new profiles were opened within 30 seconds. Each start wrote
+one 4625 with `0xc000006a`, and R1 fired. The sample from Phase 0 had
+`0xc000006e`. The difference is most likely that the account has had a password
+since then.
 
 ## Check with real events
 

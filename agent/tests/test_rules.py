@@ -127,6 +127,52 @@ def test_r1_counts_that_code_when_it_does_not_come_from_a_signed_in_user() -> No
     assert fired(*lock_screen) == ["R1"]
 
 
+# Seen on 2026-12-26: with a password on the account, the same check gives another code.
+BROWSER_WITH_PASSWORD = {"Status": "0xc000006d", "SubStatus": "0xc000006a"}
+EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+
+
+@pytest.mark.parametrize(
+    "program",
+    [
+        EDGE,
+        EDGE.upper(),
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    ],
+)
+def test_r1_ignores_the_browser_check_on_an_account_with_password(program: str) -> None:
+    check = {**BROWSER_WITH_PASSWORD, "ProcessName": program}
+
+    assert fired(*[at(BROWSER, i, **check) for i in range(20)]) == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"ProcessName": r"C:\Users\testuser\Downloads\msedge.exe"},
+        {"ProcessName": r"C:\Users\testuser\Program Files\Google\Chrome\Application\chrome.exe"},
+        {"ProcessName": r"D:\Program Files\Google\Chrome\Application\chrome.exe"},
+        {"ProcessName": r"C:\Program Files\Google\Chrome\Application\..\other\chrome.exe"},
+        {"ProcessName": EDGE + ".exe"},
+        {"ProcessName": EDGE + "\n"},
+        {"ProcessName": r"C:\Windows\System32\svchost.exe"},
+        {"ProcessName": ""},
+        {"TargetUserName": "administrator"},
+        {"TargetUserName": "", "SubjectUserName": ""},
+        {"SubjectUserSid": "S-1-5-18"},
+        {"LogonType": "3"},
+        {"LogonProcessName": "User32 "},
+        {"SubStatus": "0xc0000064"},
+    ],
+)
+def test_r1_counts_a_wrong_password_that_is_not_exactly_that_check(change: dict[str, str]) -> None:
+    attempt = {**BROWSER_WITH_PASSWORD, "ProcessName": EDGE, **change}
+
+    assert fired(*[at(BROWSER, i, **attempt) for i in range(5)]) == ["R1"]
+
+
 def test_r1_counts_attempts_on_different_accounts_together() -> None:
     assert fired(*[at(WRONG_PIN, i, TargetUserName=f"user{i}") for i in range(5)]) == ["R1"]
 
