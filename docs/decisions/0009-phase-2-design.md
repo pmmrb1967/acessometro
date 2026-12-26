@@ -1,7 +1,8 @@
 # 0009 — Phase 2 design: cloud, silence and NextDNS
 
-**Status:** proposed on 2026-12-26. Nothing here is built yet. The code starts
-after Phase 1 closes. Points marked **[decide]** need the user's answer.
+**Status:** accepted on 2026-12-26. Nothing here is built yet. The code starts
+after Phase 1 closes. One point is open: silence with the screen off, which
+depends on the first task.
 
 ## How this PC sleeps
 
@@ -101,8 +102,8 @@ the account stays on the PC. Phase 3 decides whether the dashboard needs more.
 
 ## Telegram
 
-**[decide] Recommended: the agent keeps sending the PC alerts itself, and the move
-to the cloud waits for Phase 3.** `PLAN.md` has it in Phase 2.
+**The agent keeps sending the PC alerts itself, and the move to the cloud waits for
+Phase 3.** `PLAN.md` had it in Phase 2.
 
 - The direct path is proven: seconds, 12 minutes offline, no duplicates.
 - Moving it now adds the cloud as something that can fail, needs a fallback that
@@ -148,7 +149,7 @@ who controls the Windows user could turn off the silence alert.
 
 ## New dependencies
 
-**[decide]** Each one needs the user's OK.
+Approved by the user on 2026-12-26.
 
 | Where | What | Why |
 |---|---|---|

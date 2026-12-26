@@ -170,7 +170,7 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 
 ### Tasks
 
-Proposed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-phase-2-design.md`. No code before Phase 1 closes.
+Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-phase-2-design.md`. No code before Phase 1 closes.
 
 - [ ] Test on this PC whether Windows tells a service about Modern Standby in time to send a message. The result decides how the silence alert treats a PC with the screen off
 - [ ] `cloud/` project: TypeScript, tests, lint and the first D1 migration, all local
@@ -186,7 +186,7 @@ Proposed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-p
 
 A single cron every 5 min does everything. The free account allows only 5 cron triggers.
 
-Proposed for Phase 3 instead: moving the Telegram sending of the PC alerts to the cloud, keeping direct sending as a fallback.
+Moved to Phase 3: sending the PC alerts to Telegram from the cloud, keeping direct sending as a fallback.
 
 ### Acceptance criteria
 
@@ -219,6 +219,7 @@ Overall status: **green** with no unhandled alerts, **yellow** with warnings, **
 - [ ] Installable PWA. The manifest link needs `crossorigin="use-credentials"` to go through Access
 - [ ] Web Push with VAPID keys; delete expired subscriptions
 - [ ] Icon badge, as described under "Notifications"
+- [ ] Move the Telegram sending of the PC alerts to the cloud, keeping direct sending as a fallback if it fails for 5 min, without duplicates
 - [ ] Telegram reduced to critical alerts
 - [ ] The five screens, designed for mobile first
 
