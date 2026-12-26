@@ -81,7 +81,7 @@ Always check that the function exists before calling it. The badge shows **unhan
 | Chrome Remote Desktop: connected, disconnected, denied | Application, source `chromoting` | 1 / 2 / 3 | **Confirmed** |
 | Threat detected / protection turned off | Windows Defender/Operational | 1116 / 5001 | Documented, not triggered |
 | Firewall turned off | Windows Firewall With Advanced Security/Firewall | 2082, SettingType 1, SettingValue `00000000` | **Confirmed.** 2003 is the older form: documented, not seen |
-| Sleep / shutdown | System | 42 / 1074 | **Confirmed** |
+| Sleep / shutdown | System | 42 / 1074 | **Confirmed**, but 42 does not cover Modern Standby, which this PC uses. See 0009 |
 
 An event counts as **confirmed** when it was seen on this PC. Events that need a risky action to trigger are marked **documented, not triggered**. RDP is disabled on this PC and stays that way.
 
@@ -170,14 +170,23 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 
 ### Tasks
 
-- [ ] `ingest` Worker: validates Ed25519 signature, clock (±5 min), single-use nonce, size and schema
-- [ ] Agent: sends alerts and relevant events; heartbeat every 5 min; announces sleep or shutdown
-- [ ] Move Telegram sending to the cloud, keeping direct sending as a fallback if it fails for 5 min, without duplicates
-- [ ] A single cron every 5 min for everything. The free account allows only 5 cron triggers, shared with my other projects
-- [ ] Silence alert: 15 min without a heartbeat or a sleep notice → Warning
+Proposed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-phase-2-design.md`. No code before Phase 1 closes.
+
+- [ ] Test on this PC whether Windows tells a service about Modern Standby in time to send a message. The result decides how the silence alert treats a PC with the screen off
+- [ ] `cloud/` project: TypeScript, tests, lint and the first D1 migration, all local
+- [ ] `ingest` Worker: validates size, Ed25519 signature, clock (±5 min), single-use nonce and schema
+- [ ] Agent: create and store the signing key, and register the PC
+- [ ] Agent: reports with state every 5 min, alerts and relevant events; announces screen off, sleep and shutdown, but not a stopped service
+- [ ] First deploy and end-to-end check
+- [ ] Silence alert: 10 min without contact while awake → Warning; 24 h without contact → notice. One week of trial before it sends anything
+- [ ] Agent: says on Telegram when the cloud does not answer for 30 min
 - [ ] NextDNS reading: security blocks only, in small pages because of the 10 ms CPU limit
 - [ ] New domains per device: 14 days of learning without alerts, then only in the summary
-- [ ] Delete old data: events after 30 days, alerts after 90 days
+- [ ] Delete old data: nonces after 15 min, events after 30 days, alerts after 90 days, domains 90 days after last seen
+
+A single cron every 5 min does everything. The free account allows only 5 cron triggers.
+
+Proposed for Phase 3 instead: moving the Telegram sending of the PC alerts to the cloud, keeping direct sending as a fallback.
 
 ### Acceptance criteria
 

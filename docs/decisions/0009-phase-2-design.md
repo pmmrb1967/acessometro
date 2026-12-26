@@ -1,0 +1,161 @@
+# 0009 — Phase 2 design: cloud, silence and NextDNS
+
+**Status:** proposed on 2026-12-26. Nothing here is built yet. The code starts
+after Phase 1 closes. Points marked **[decide]** need the user's answer.
+
+## How this PC sleeps
+
+Measured on 2026-12-26 from 30 days of the System log.
+
+| Finding | Value |
+|---|---|
+| Type of sleep | Modern Standby (S0). Classic sleep (S3) is not available |
+| Event 42, listed in `PLAN.md` | None in these 30 days. The last one was in October |
+| Periods between events 506 and 507 | 319, or 208 after joining those less than 5 s apart |
+| Of those 208, the PC really slept | 43 |
+| Of those 208, only the screen was off | 165, of which 80 lasted over 15 minutes |
+| From screen off to real sleep (median) | 10,524 s, almost 3 hours |
+| Sleeps that began within 15 s of the screen going off | 2 of 43 |
+| Longest single period | 808 minutes |
+| Network drops over 10 minutes | 3 since 30 November, one of them our offline test |
+
+What this means:
+
+- **Event 506 says "screen off", not "asleep".** For hours after it the PC is on
+  and the agent works normally. No event in the log marks the start of real
+  sleep; `SleepEntered` in event 507 tells only afterwards.
+- **While the PC sleeps the agent runs now and then, often without network.** On
+  24 December the daily summary was made at 09:14 and could not be sent until
+  10:11. On the 26th it was made on time and arrived about 2 hours late. Microsoft
+  documents that services may be slowed down to 1 s in every 30 s, or suspended
+  ([source](https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/prepare-software-for-modern-standby)).
+- A plain rule of "no contact for 15 minutes" would fire almost every night.
+
+## Silence alert
+
+Each report carries the state of the PC:
+
+| State | Sent when | Silence means |
+|---|---|---|
+| `awake` | Every 5 minutes with the screen on | **Alert** |
+| `screen_off` | At event 506, then every 5 minutes | Depends on the test below |
+| `sleeping` | Just before real sleep, if Windows tells the service | Expected |
+| `shutdown` | Windows is shutting down | Expected |
+
+- **Stopping the service is not a shutdown.** Today the code treats both the
+  same way. Only a real shutdown may announce itself, or stopping the service
+  would silence the alert.
+- **The limit is 10 minutes without contact, not 15.** The cron runs every 5
+  minutes, so the alert comes 10 to 15 minutes after the last contact. With a
+  limit of 15 it could take 20, and fail the criterion.
+- **One alert per silence**, and a message when contact returns.
+- **24 hours without any contact** always gives a notice, whatever the state. The
+  longest period measured was 13.5 hours.
+- **The network failing at home also counts as silence.** The message says "no
+  contact", never "the agent was stopped".
+- **A PC that never sleeps** gets a setting so that silence always alerts. This
+  is for the PC that is always on.
+- **First a week of trial:** the cloud records the silence alerts it would send
+  and does not send them. We compare them with the Windows log, then turn it on.
+
+**The test that comes first.** It is not proven that a service is told about
+Modern Standby in time to send a message. The first task measures it on this PC.
+
+- If it works, silence with the screen off also alerts, and `INTENT.md` is met.
+- If it does not, silence with the screen off cannot alert. Somebody who stopped
+  the agent then would be noticed only when the screen goes on again without
+  contact, or after 24 hours. That contradicts "silent while the PC is on" in
+  `INTENT.md`, so **the user decides** before we go on.
+
+## Reports from the PC
+
+One address, `POST /v1/report`, for heartbeats, alerts and events.
+
+- **Signature:** Ed25519 over the method, path, device, time, nonce and SHA-256
+  of the body. The private key is created on the PC, stored like the bot token
+  (0007), and never leaves it. The cloud has only the public key.
+- **Order of the checks:** size (32 KB at most), known device, signature, time
+  (±5 minutes), nonce not used, schema. The nonce is saved only after the
+  signature is right, so strangers cannot fill the table.
+- **Answers do not explain a refusal**, except a wrong clock on a correctly
+  signed request.
+- **Repeating is safe:** events and alerts have stable keys, so a report sent
+  twice is stored once.
+- **Only the agent starts connections.** The answer says what was accepted and
+  never carries instructions.
+- A new table, `nonces`, is needed. Rows are deleted after 15 minutes.
+
+**Known limit:** anyone can call the address and use up the free 100,000 requests
+a day. The PC alerts do not depend on it.
+
+### What leaves the PC
+
+| Sent | Never sent |
+|---|---|
+| Rule, level, times and count of each alert | User names and Google accounts |
+| Event type, time and route (local, Chrome Remote Desktop, RDP) | IP addresses |
+| State, agent version, queue size, logs that cannot be read | Service, file and threat names |
+
+`INTENT.md` asks "who got in". In Phase 2 the cloud shows type, route and time;
+the account stays on the PC. Phase 3 decides whether the dashboard needs more.
+
+## Telegram
+
+**[decide] Recommended: the agent keeps sending the PC alerts itself, and the move
+to the cloud waits for Phase 3.** `PLAN.md` has it in Phase 2.
+
+- The direct path is proven: seconds, 12 minutes offline, no duplicates.
+- Moving it now adds the cloud as something that can fail, needs a fallback that
+  can cause duplicates, and gives nothing until there is a dashboard and push.
+- In Phase 2 the cloud sends only what the PC cannot: silence and NextDNS.
+
+The cloud uses the same bot, with the token stored by `wrangler secret put`.
+
+## Who watches the cloud
+
+Wrangler on this PC has a login that can change or delete the cloud side. Someone
+who controls the Windows user could turn off the silence alert.
+
+- **Each side watches the other.** If the agent has network but the cloud does not
+  answer for 30 minutes, the agent says so directly on Telegram.
+- An attacker must then stop both, and the missing daily summary is still a sign.
+- **Accepted for now.** Before Phase 5, when the cloud starts to influence the
+  PC, review this access again.
+
+## NextDNS
+
+- **The key is entered in the Cloudflare dashboard from another device**, not from
+  this PC. It gives access to the whole account. It is created only when the
+  reading task starts; until then, tests use invented answers.
+- The profile ID is stored as a secret too.
+- **Security blocks:** read in small pages with a saved position, using the
+  reasons in 0001. An unknown reason is shown, never dropped.
+- **New domains need care.** Reading every query is close to the browsing history
+  that `INTENT.md` excludes, and may not fit in 10 ms. The task first checks
+  whether NextDNS gives totals per domain. Only the main domain is stored
+  (`example.com`), and it is deleted 90 days after it was last seen.
+- **The cloud sends its own short network summary**, only when there is something
+  to say. The PC summary stays as it is. Phase 3 joins them.
+
+## Cloud account
+
+- Its own Cloudflare account, free plan, D1 with `--jurisdiction eu`, and
+  `account_id` fixed in every configuration file.
+- **Workers Logs off**, and nothing personal in addresses, because addresses are
+  logged more easily than bodies.
+- Expected use is about 300 requests a day of 100,000. The use of D1 is measured
+  in the trial week.
+
+## New dependencies
+
+**[decide]** Each one needs the user's OK.
+
+| Where | What | Why |
+|---|---|---|
+| Agent | `cryptography` | Python has no Ed25519 of its own, and writing it ourselves would be unsafe |
+| Cloud | `hono` | Already chosen in D4 |
+| Cloud | `zod` | Validates every field that arrives. Used in the user's other projects |
+| Cloud, development only | `wrangler`, `typescript`, `vitest`, `@cloudflare/vitest-plugin`, `eslint` | Already chosen in `CLAUDE.md` |
+
+A shared secret would avoid `cryptography`, but then the cloud could impersonate
+the PC, which D2 rules out.
