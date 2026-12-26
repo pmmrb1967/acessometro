@@ -44,7 +44,7 @@ acessometro/
 │   └── tests/fixtures/   Real anonymised events, as XML
 ├── cloud/              Cloudflare (TypeScript) — from Phase 2
 │   ├── ingest/           Worker that receives agent data and runs the cron
-│   ├── app/              Worker that serves the API and PWA, behind Access
+│   ├── app/              Worker that serves the API and PWA, with passkey login
 │   ├── shared/           Types, rules and data access
 │   └── migrations/       D1 migrations
 ├── web/                PWA (React + Vite) — from Phase 3
@@ -60,7 +60,7 @@ Create each folder only when its phase starts.
 | Agent | Python 3.12+, `uv` with its own environment, `pywin32`, `httpx`, SQLite |
 | Cloud | Cloudflare Workers, TypeScript, Hono, D1 |
 | Web | React, TypeScript, Vite, installable PWA |
-| Dashboard login | Cloudflare Access with 2FA |
+| Dashboard login | Passkeys (`docs/decisions/0010-dashboard-login.md`) |
 | Tests | `pytest` for the agent, `vitest` for cloud and web |
 | Quality | `ruff` and `mypy --strict` for the agent, `eslint` and `tsc --noEmit` elsewhere |
 
@@ -103,7 +103,7 @@ Update this section when the real commands change.
 5. **The NextDNS key lives only in the cloud.** It gives access to the whole account, so it never reaches the browser or the agent.
 6. **All incoming data is hostile.** An attacker may have chosen the user names, machine names and domains: validate, limit size and escape on display. No `dangerouslySetInnerHTML`; SQL always parameterised.
 7. **Telegram and push carry the minimum:** alert type, device and time. No IP, no user name, no domains.
-8. **The `app` Worker validates the Access JWT** on every request. Do not rely only on the protection at the edge.
+8. **The `app` Worker validates the session on every request.** Login is by passkey only, with fingerprint, face or PIN. An address without a session check must be on a short, explicit list. Never write the cryptography ourselves.
 9. **New dependencies** need a justification and my OK.
 
 ## Never do without asking me

@@ -26,12 +26,12 @@ Windows PC                        Cloudflare                      Me
 │ → rules          │             └─────────┬───────────┘       (critical only)
 │ → SQLite queue   │                       │ D1
 └──────────────────┘             ┌─────────┴───────────┐
-                                 │ Worker "app"        │◀── Access + 2FA ── browser
+                                 │ Worker "app"        │◀──── passkey ───── browser
 NextDNS API ◀──── read (cron) ───│ API + PWA           │
             ◀──── block/allow ───└─────────────────────┘
 ```
 
-There are two Workers because the agent cannot go through the Access login. Splitting them avoids opening exceptions in the dashboard. The `ingest` Worker runs the cron that reads NextDNS; the `app` Worker sends block and allow requests.
+There are two Workers because the agent does not log in like a person: it signs its requests. Splitting them avoids opening exceptions in the dashboard. The `ingest` Worker runs the cron that reads NextDNS; the `app` Worker sends block and allow requests.
 
 ## Decisions made
 
@@ -39,7 +39,7 @@ There are two Workers because the agent cannot go through the Access login. Spli
 |---|---|---|
 | D1 | PC rules run **in the agent** | Alerts work even without the cloud, and less information leaves the PC |
 | D2 | The agent signs requests with **Ed25519** | The cloud only stores the public key; if it is compromised, nobody can impersonate the PC |
-| D3 | **Cloudflare Access** for login | No passwords to store, and the free plan only gives 10 ms of CPU per request, too little to compute secure hashes |
+| D3 | **Passkeys** for login, changed from Cloudflare Access on 2026-12-26 | No passwords to store or steal. Access asks for payment details, also on the free plan. See `docs/decisions/0010-dashboard-login.md` |
 | D4 | **Hono/TypeScript** in the cloud | Light and suited to the 10 ms limit |
 | D5 | **Telegram in Phase 1**, PWA push as the main channel from Phase 3 | Telegram needs no dashboard; later it stays only as a backup for critical alerts |
 
@@ -214,14 +214,16 @@ Overall status: **green** with no unhandled alerts, **yellow** with warnings, **
 
 ### Tasks
 
-- [ ] `app` Worker behind Access, limited to my email and with 2FA; validates the JWT on every request
+- [ ] Test a maintained passkey library on Workers. If none works, decide again about Access
+- [ ] `app` Worker with passkey login: at least two devices, one-time code for the first one and for recovery, sessions validated on every request, Telegram message when a device is added
+- [ ] Security review of the login before the first real use
 - [ ] Protection against forged requests (CSRF) and a strict content security policy (CSP)
-- [ ] Installable PWA. The manifest link needs `crossorigin="use-credentials"` to go through Access
+- [ ] Installable PWA
 - [ ] Web Push with VAPID keys; delete expired subscriptions
 - [ ] Icon badge, as described under "Notifications"
 - [ ] Move the Telegram sending of the PC alerts to the cloud, keeping direct sending as a fallback if it fails for 5 min, without duplicates
 - [ ] Telegram reduced to critical alerts
-- [ ] The five screens, designed for mobile first
+- [ ] The five screens, designed for mobile first. Mock-up approved on 2026-12-26: the home screen opens with the overall status in words and colour, and a 24-hour disc with when the PC was in use, with the screen off or asleep, and each access
 
 ### Acceptance criteria
 
@@ -247,6 +249,8 @@ Overall status: **green** with no unhandled alerts, **yellow** with warnings, **
 ## Phase 5 — Actions on the PC
 
 > Starts only after a written security review. This is the only phase where the cloud influences the PC.
+>
+> **Before it starts, decide again about Cloudflare Access in front of the passkeys.** A mistake in the login would then be serious.
 
 - [ ] Closed list: turn off Chrome Remote Desktop, block an IP for a limited time
 - [ ] The agent fetches the actions; nothing enters the PC on the cloud's initiative
@@ -274,7 +278,7 @@ If yes, before any code: per-user data separation, a signed installer, visible c
 
 | Threat | Mitigation |
 |---|---|
-| Someone gets into the dashboard | Access + 2FA, JWT validated, fresh authentication for PC actions |
+| Someone gets into the dashboard | Passkeys, session validated on every request, security review, fresh authentication for PC actions |
 | Someone sends fake events | Ed25519 signature, nonce and time window |
 | The Cloudflare account is compromised | 2FA on the account, no free-form commands, minimal data |
 | The NextDNS key leaks | Cloud only. Confirm in Phase 2 whether a new one can be generated |
@@ -287,4 +291,4 @@ If yes, before any code: per-user data separation, a signed installer, visible c
 - [x] Repository visibility: **public**
 - [ ] Licence
 - [x] Daily summary time: **09:00**
-- [ ] Tablet: Android or iPad
+- [x] Tablet: **Android**

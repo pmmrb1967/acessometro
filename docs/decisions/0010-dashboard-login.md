@@ -1,6 +1,6 @@
 # 0010 — Dashboard login with passkeys
 
-**Status:** proposed on 2026-12-26. It would replace D3 (Cloudflare Access) in
+**Status:** accepted on 2026-12-26. It replaces D3 (Cloudflare Access) in
 `PLAN.md` and rule 8 in `CLAUDE.md`. Nothing is built before Phase 3.
 
 ## Context
@@ -15,11 +15,11 @@ prefers not to give a card if there is another safe way.
 | | Card | For | Against |
 |---|---|---|---|
 | Cloudflare Access | Yes | Login code is not ours; blocks strangers before our code runs | Needs the card |
-| **Passkeys (recommended)** | No | No password to steal or guess; tied to our address, so a fake page cannot use it; little work for the 10 ms limit, to be measured | We write and test the login and the sessions |
+| **Passkeys (chosen)** | No | No password to steal or guess; tied to our address, so a fake page cannot use it; little work for the 10 ms limit, to be measured | We write and test the login and the sessions |
 | Password in our Worker | No | Already used in other projects of the user | Can be guessed, reused or phished; a safe hash is heavy for 10 ms |
 | Google login | No | Little code | The dashboard would depend on the account that may also give remote access to the PC |
 
-## Decision proposed
+## Decision
 
 - **Passkeys only**, with fingerprint, face or PIN required each time. The device
   plus the fingerprint or PIN are the two factors. No password and no email login.
@@ -49,4 +49,8 @@ prefers not to give a card if there is another safe way.
   account and the screen lock of a device could then log in.
 - Strangers can reach the login page. It shows nothing about the devices, and has
   limits on attempts.
-- Access can still be added in front later, if the user accepts the card.
+- **Access is safer in one point:** it stops strangers before our code runs, so a
+  mistake in our login would not open the door. We accept this while the dashboard
+  holds only types, routes and times, without account names or IP addresses.
+- **This is decided again before Phase 5**, when the cloud starts to influence the
+  PC. Access can be added in front of the passkeys without changing them.
