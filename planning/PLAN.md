@@ -289,6 +289,6 @@ If yes, before any code: per-user data separation, a signed installer, visible c
 ## Open decisions
 
 - [x] Repository visibility: **public**
-- [ ] Licence
+- [x] Licence: **AGPL-3.0-or-later**, as in my other projects
 - [x] Daily summary time: **09:00**
 - [x] Tablet: **Android**

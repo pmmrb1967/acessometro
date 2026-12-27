@@ -3,6 +3,7 @@ name = "acessometro-agent"
 version = "0.1.0"
 description = "Windows agent that detects access and sensitive changes on a PC"
 requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
 dependencies = [
     "httpx>=0.29.0",
     "pywin32>=312 ; sys_platform == 'win32'",
