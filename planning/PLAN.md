@@ -6,9 +6,9 @@
 |---|---|---|
 | 0 | Confirm that Windows records what we need | — |
 | 1 | PC agent with Telegram alerts | 0 |
-| 1b | Three more detections in the agent | 1 |
-| 2 | Cloud: ingestion, silence alert, NextDNS reading | 1b |
-| 3 | Dashboard (PWA) with its own notifications and icon badge | 2 |
+| 2 | Cloud: ingestion, silence alert, NextDNS reading | 1 |
+| 2b | Three more detections in the agent | 2 |
+| 3 | Dashboard (PWA) with its own notifications and icon badge | 2b |
 | 4 | Block and allow domains | 3 |
 | 5 | Emergency actions on the PC | 4 and a security review |
 | 6 | Decide whether to open to other users | 3 months of use |
@@ -155,9 +155,53 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 
 ---
 
-## Phase 1b — More detections
+## Phase 2 — Cloud
 
-**Goal:** notice three quiet ways of weakening the PC that Phase 1 does not alert on. Nothing starts before Phase 1 closes.
+**Goal:** know when the agent goes silent, and bring in NextDNS data.
+
+### Data model (D1)
+
+| Table | Main fields |
+|---|---|
+| `devices` | id, name, kind, public_key, last_seen_at, state |
+| `events` | event_uid (unique), device_id, type, occurred_at, data_json |
+| `alerts` | id, device_id, rule, severity, status, count, first_at, last_at |
+| `domains_seen` | device_id, domain, first_seen_at, last_seen_at |
+| `audit_log` | id, at, actor, action, target, result |
+
+### Tasks
+
+Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-phase-2-design.md`. No code before Phase 1 closes.
+
+- [ ] Test on this PC whether Windows tells a service about Modern Standby in time to send a message. The result decides how the silence alert treats a PC with the screen off
+- [ ] `cloud/` project: TypeScript, tests, lint and the first D1 migration, all local
+- [ ] `ingest` Worker: validates size, Ed25519 signature, clock (±5 min), single-use nonce and schema
+- [ ] Agent: create and store the signing key, and register the PC
+- [ ] Agent: reports with state every 5 min, alerts and relevant events; announces screen off, sleep and shutdown, but not a stopped service
+- [ ] First deploy and end-to-end check
+- [ ] Silence alert: 10 min without contact while awake → Warning; 24 h without contact → notice. One week of trial before it sends anything
+- [ ] Agent: says on Telegram when the cloud does not answer for 30 min
+- [ ] NextDNS reading: security blocks only, in small pages because of the 10 ms CPU limit
+- [ ] New domains per device: 14 days of learning without alerts, then only in the summary
+- [ ] Delete old data: nonces after 15 min, events after 30 days, alerts after 90 days, domains 90 days after last seen
+
+A single cron every 5 min does everything. The free account allows only 5 cron triggers.
+
+Moved to Phase 3: sending the PC alerts to Telegram from the cloud, keeping direct sending as a fallback.
+
+### Acceptance criteria
+
+- [ ] A request that is wrongly signed, replayed or outside the time window is rejected
+- [ ] Stopping the service while the PC is on triggers an alert within 15 min
+- [ ] Putting the PC to sleep normally triggers no alert
+- [ ] No secret appears in the Cloudflare logs
+- [ ] Daily usage stays below 20% of the free limits
+
+---
+
+## Phase 2b — More detections
+
+**Goal:** notice three quiet ways of weakening the PC that Phase 1 does not alert on. Nothing starts before Phase 2 closes.
 
 ### Rules
 
@@ -190,50 +234,6 @@ If no log shows that RDP was turned on, reading the setting itself is a separate
 - [ ] Each confirmed case arrives on Telegram in under 60 s, once
 - [ ] Removing an exclusion, and other Defender setting changes, trigger no alert
 - [ ] One week of real use stays within the limit of 3 immediate alerts, not counting my own remote connections
-
----
-
-## Phase 2 — Cloud
-
-**Goal:** know when the agent goes silent, and bring in NextDNS data.
-
-### Data model (D1)
-
-| Table | Main fields |
-|---|---|
-| `devices` | id, name, kind, public_key, last_seen_at, state |
-| `events` | event_uid (unique), device_id, type, occurred_at, data_json |
-| `alerts` | id, device_id, rule, severity, status, count, first_at, last_at |
-| `domains_seen` | device_id, domain, first_seen_at, last_seen_at |
-| `audit_log` | id, at, actor, action, target, result |
-
-### Tasks
-
-Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-phase-2-design.md`. No code before Phase 1b closes.
-
-- [ ] Test on this PC whether Windows tells a service about Modern Standby in time to send a message. The result decides how the silence alert treats a PC with the screen off
-- [ ] `cloud/` project: TypeScript, tests, lint and the first D1 migration, all local
-- [ ] `ingest` Worker: validates size, Ed25519 signature, clock (±5 min), single-use nonce and schema
-- [ ] Agent: create and store the signing key, and register the PC
-- [ ] Agent: reports with state every 5 min, alerts and relevant events; announces screen off, sleep and shutdown, but not a stopped service
-- [ ] First deploy and end-to-end check
-- [ ] Silence alert: 10 min without contact while awake → Warning; 24 h without contact → notice. One week of trial before it sends anything
-- [ ] Agent: says on Telegram when the cloud does not answer for 30 min
-- [ ] NextDNS reading: security blocks only, in small pages because of the 10 ms CPU limit
-- [ ] New domains per device: 14 days of learning without alerts, then only in the summary
-- [ ] Delete old data: nonces after 15 min, events after 30 days, alerts after 90 days, domains 90 days after last seen
-
-A single cron every 5 min does everything. The free account allows only 5 cron triggers.
-
-Moved to Phase 3: sending the PC alerts to Telegram from the cloud, keeping direct sending as a fallback.
-
-### Acceptance criteria
-
-- [ ] A request that is wrongly signed, replayed or outside the time window is rejected
-- [ ] Stopping the service while the PC is on triggers an alert within 15 min
-- [ ] Putting the PC to sleep normally triggers no alert
-- [ ] No secret appears in the Cloudflare logs
-- [ ] Daily usage stays below 20% of the free limits
 
 ---
 
