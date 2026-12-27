@@ -30,7 +30,7 @@ never miss or repeat an event, even if a log is cleared or the clock changes.
 - An event waits up to 10 seconds before the rules see it.
 - An event that still cannot be read is skipped and logged, without content.
 - Events that Windows deletes before the agent reads them are lost. The
-  Security log covered about two days on this PC.
+  Security log can cover only a few days.
 - Info alerts (R10) are stored for the daily summary and not queued.
 
 ## Check with real events

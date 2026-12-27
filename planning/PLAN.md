@@ -82,9 +82,9 @@ Always check that the function exists before calling it. The badge shows **unhan
 | Chrome Remote Desktop: connected, disconnected, denied | Application, source `chromoting` | 1 / 2 / 3 | **Confirmed** |
 | Threat detected / protection turned off | Windows Defender/Operational | 1116 / 5001 | Documented, not triggered |
 | Firewall turned off | Windows Firewall With Advanced Security/Firewall | 2082, SettingType 1, SettingValue `00000000` | **Confirmed.** 2003 is the older form: documented, not seen |
-| Sleep / shutdown | System | 42 / 1074 | **Confirmed**, but 42 does not cover Modern Standby, which this PC uses. See 0009 |
+| Sleep / shutdown | System | 42 / 1074 | **Confirmed**, but 42 does not cover Modern Standby. See 0009 |
 
-An event counts as **confirmed** when it was seen on this PC. Events that need a risky action to trigger are marked **documented, not triggered**. RDP is disabled on this PC and stays that way.
+An event counts as **confirmed** when it was seen on a real PC. Events that need a risky action to trigger are marked **documented, not triggered**. RDP is never turned on just to test.
 
 RDP event 1149 does **not** mean a successful login. Do not use it for that.
 
@@ -92,7 +92,7 @@ RDP event 1149 does **not** mean a successful login. Do not use it for that.
 
 - [x] Read-only PowerShell script that shows the events above for the last 7 days
 - [x] Check the audit policy (`auditpol /get /category:*`) and list what needs enabling. Use GUIDs, because names change with the Windows language
-- [x] Check which antivirus is active (`Get-MpComputerStatus`): McAfee shows up on the phone and in the browser, and may also be on the PC
+- [x] Check which antivirus is active (`Get-MpComputerStatus`)
 - [x] Trigger each case and save the XML: failed login, Chrome Remote Desktop connection, wrong PIN on the lock screen
 - [x] Confirm whether a failed PIN or Windows Hello attempt creates any event. It may not
 - [x] Anonymise the XML files and store them in `agent/tests/fixtures/`
@@ -330,4 +330,3 @@ If yes, before any code: per-user data separation, a signed installer, visible c
 - [x] Repository visibility: **public**
 - [x] Licence: **AGPL-3.0-or-later**, as in my other projects
 - [x] Daily summary time: **09:00**
-- [x] Tablet: **Android**

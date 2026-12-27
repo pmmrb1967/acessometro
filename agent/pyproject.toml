@@ -20,7 +20,7 @@ requires = ["uv_build>=0.11.4,<0.12"]
 build-backend = "uv_build"
 
 [tool.uv]
-# Never pick up the conda Python that is also installed on the PC.
+# Never pick up another Python installed on the PC, such as conda.
 python-preference = "only-managed"
 
 [tool.pytest.ini_options]

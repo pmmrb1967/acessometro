@@ -17,14 +17,14 @@ prefers not to give a card if there is another safe way.
 | Cloudflare Access | Yes | Login code is not ours; blocks strangers before our code runs | Needs the card |
 | **Passkeys (chosen)** | No | No password to steal or guess; tied to our address, so a fake page cannot use it; little work for the 10 ms limit, to be measured | We write and test the login and the sessions |
 | Password in our Worker | No | Already used in other projects of the user | Can be guessed, reused or phished; a safe hash is heavy for 10 ms |
-| Google login | No | Little code | The dashboard would depend on the account that may also give remote access to the PC |
+| Google login | No | Little code | The dashboard would depend on an account that may also give remote access to a PC |
 
 ## Decision
 
 - **Passkeys only**, with fingerprint, face or PIN required each time. The device
   plus the fingerprint or PIN are the two factors. No password and no email login.
 - **At least two devices** registered, so that losing one does not lock the user
-  out. The user has a PC, an Android phone and an Android tablet.
+  out.
 - **Adding a device** needs a login on another one. The first uses a code that
   works once, for 10 minutes, created from the Cloudflare account. The same code
   is the way back in if every device is lost.

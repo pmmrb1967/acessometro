@@ -1,6 +1,6 @@
 # 0008 — Installer
 
-**Status:** accepted on 2026-12-23. Installed on this PC the same day.
+**Status:** accepted on 2026-12-23. First installed the same day.
 
 ## Decision
 

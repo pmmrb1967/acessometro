@@ -4,18 +4,18 @@
 
 ## Audit policy
 
-Checked on 2026-12-22 with `auditpol /get /category:* /r`, matched by GUID.
+Checked with `auditpol /get /category:* /r`, matched by GUID.
 
-| Events | Subcategory | GUID | Needed | Current | Change |
-|---|---|---|---|---|---|
-| 4624, 4625 | Logon | `0CCE9215-69AE-11D9-BED3-505054503030` | Success and Failure | Success and Failure | None |
-| 4720, 4726, 4740 | User Account Management | `0CCE9235-69AE-11D9-BED3-505054503030` | Success | Success | None |
-| 4732 | Security Group Management | `0CCE9237-69AE-11D9-BED3-505054503030` | Success | Success | None |
-| 4625 on an account already locked | Account Lockout | `0CCE9217-69AE-11D9-BED3-505054503030` | Failure (optional) | Success | None, see below |
-| 1102 | None, always recorded | - | - | - | None |
+| Events | Subcategory | GUID | Needed |
+|---|---|---|---|
+| 4624, 4625 | Logon | `0CCE9215-69AE-11D9-BED3-505054503030` | Success and Failure |
+| 4720, 4726, 4740 | User Account Management | `0CCE9235-69AE-11D9-BED3-505054503030` | Success |
+| 4732 | Security Group Management | `0CCE9237-69AE-11D9-BED3-505054503030` | Success |
+| 4625 on an account already locked | Account Lockout | `0CCE9217-69AE-11D9-BED3-505054503030` | Failure (optional), see below |
+| 1102 | None, always recorded | - | - |
 
-**Decision:** Phase 1 needs no audit policy change on this PC. The installer
-must still check these GUIDs, because another PC may differ.
+**Decision:** the installer checks these GUIDs and turns on only what is
+missing, because each PC may differ.
 
 Account Lockout failures stay off. Windows locks an account after 10 failures
 in 10 minutes and R1 fires at 5, so the alert comes before the lockout. The
@@ -23,12 +23,9 @@ lockout itself is recorded as 4740.
 
 ## Antivirus
 
-Checked on 2026-12-22 with `Get-MpComputerStatus`, Windows Security Center and
-the installed programs.
-
-Defender is the active and only registered antivirus. McAfee is not installed
-on the PC: no program, service or Store app. Defender events 1116 and 5001 are
-therefore the right source for R7 and R9.
+R7 and R9 read Defender events 5001 and 1116, so they work only where Defender
+is the active antivirus. Check it with `Get-MpComputerStatus` and Windows Security
+Center.
 
 ## Findings that affect Phase 1
 
@@ -39,10 +36,10 @@ therefore the right source for R7 and R9.
   Source: `password_manager_util_win.cc` in Chromium.
 - **Developer tools can create local accounts.** Some sandboxes do this, so
   R5 can fire for a legitimate install. It should still alert.
-- **The Security log can cover only about two days.** An agent stopped for
+- **The Security log can cover only a few days.** An agent stopped for
   longer while the PC is on loses events. Consider a larger log, with approval.
-- **Chrome Remote Desktop reconnects often:** 33 connections in 7 days. R3
-  grouping needs a decision before Phase 1 rules are written.
+- **Chrome Remote Desktop can reconnect often.** R3 grouping needs a
+  decision before Phase 1 rules are written.
 
 ## Triggered events
 
@@ -60,7 +57,7 @@ Not tested: a fingerprint or face that is not recognised.
 
 What the collectors and rules must handle:
 
-- **Unlocking is type 2 here, not type 7.** No type 7 event appeared.
+- **Unlocking was type 2, not type 7.** No type 7 event appeared.
 - **One login writes two 4624 events** for an administrator, one per token
   (`ElevatedToken` differs). Count them as one.
 - **Not every 4624 or 4625 of type 2 is a sign-in.** Changing a password or
@@ -138,7 +135,7 @@ each change: a disabled test account and one unused firewall profile.
 ## Consequences
 
 - Nothing in the table proved impossible, so `INTENT.md` does not change.
-- **Not seen on this PC:** 4740, 1102, 1116, 5001, 2003, remote RDP sessions and
+- **Not seen in a real event:** 4740, 1102, 1116, 5001, 2003, remote RDP sessions and
   logon types 10 and 11. Their triggers are risky or need RDP. R8, R9 and the
   Defender half of R7 therefore start from Microsoft's documentation, without a
   real fixture, and their tests must say so.

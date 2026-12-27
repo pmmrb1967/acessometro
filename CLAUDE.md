@@ -2,7 +2,7 @@
 
 Personal security dashboard: an agent on a Windows PC detects access and sensitive changes, the cloud applies rules and sends alerts, a PWA shows everything.
 
-**Read before starting:** `planning/INTENT.md` (why, and the limits) and `planning/PLAN.md` (current phase and acceptance criteria).
+**Read before starting:** `planning/INTENT.md` (why, and the limits) and `planning/PLAN.md` (current phase and acceptance criteria). `planning/PRIVATE.md` has the facts about my devices and is ignored by Git.
 
 ## How to work
 
@@ -25,7 +25,7 @@ Personal security dashboard: an agent on a Windows PC detects access and sensiti
 ```
 acessometro/
 ├── CLAUDE.md
-├── planning/           INTENT.md and PLAN.md
+├── planning/           INTENT.md and PLAN.md; PRIVATE.md stays out of Git
 ├── agent/              Windows agent (Python)
 │   ├── src/acessometro_agent/
 │   │   ├── collectors/   Event log reader; sources.py lists the channels and events
@@ -64,7 +64,7 @@ Create each folder only when its phase starts.
 | Tests | `pytest` for the agent, `vitest` for cloud and web |
 | Quality | `ruff` and `mypy --strict` for the agent, `eslint` and `tsc --noEmit` elsewhere |
 
-The PC has a conda installation. **Do not use the `base` environment** or install anything into it.
+If the PC has conda, **do not use the `base` environment** or install anything into it.
 
 ## Commands
 
@@ -105,6 +105,7 @@ Update this section when the real commands change.
 7. **Telegram and push carry the minimum:** alert type, device and time. No IP, no user name, no domains.
 8. **The `app` Worker validates the session on every request.** Login is by passkey only, with fingerprint, face or PIN. An address without a session check must be on a short, explicit list. Never write the cryptography ourselves.
 9. **New dependencies** need a justification and my OK.
+10. **The repository is public.** Facts about my devices, their protection and my habits go in `planning/PRIVATE.md`, never in tracked files or commit messages. Public documents keep only the conclusion.
 
 ## Never do without asking me
 

@@ -5,6 +5,9 @@
 *.xml
 !/agent/tests/fixtures/*.xml
 
+# My devices and settings
+/planning/PRIVATE.md
+
 # Secrets
 .env
 .env.*

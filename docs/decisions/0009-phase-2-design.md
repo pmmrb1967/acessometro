@@ -4,31 +4,25 @@
 after Phase 1b closes. One point is open: silence with the screen off, which
 depends on the first task.
 
-## How this PC sleeps
+## How a PC with Modern Standby sleeps
 
-Measured on 2026-12-26 from 30 days of the System log.
+Measured over 30 days on one PC.
 
-| Finding | Value |
-|---|---|
-| Type of sleep | Modern Standby (S0). Classic sleep (S3) is not available |
-| Event 42, listed in `PLAN.md` | None in these 30 days. The last one was in October |
-| Periods between events 506 and 507 | 319, or 208 after joining those less than 5 s apart |
-| Of those 208, the PC really slept | 43 |
-| Of those 208, only the screen was off | 165, of which 80 lasted over 15 minutes |
-| From screen off to real sleep (median) | 10,524 s, almost 3 hours |
-| Sleeps that began within 15 s of the screen going off | 2 of 43 |
-| Longest single period | 808 minutes |
-| Network drops over 10 minutes | 3 since 30 November, one of them our offline test |
+- Classic sleep (S3) is not available, and event 42, listed in `PLAN.md`, does not
+  appear.
+- Most periods between events 506 and 507 are only the screen being off. Many last
+  over 15 minutes.
+- Real sleep usually begins hours after the screen goes off.
+- The longest period was well under 24 hours.
 
 What this means:
 
 - **Event 506 says "screen off", not "asleep".** For hours after it the PC is on
   and the agent works normally. No event in the log marks the start of real
   sleep; `SleepEntered` in event 507 tells only afterwards.
-- **While the PC sleeps the agent runs now and then, often without network.** On
-  24 December the daily summary was made at 09:14 and could not be sent until
-  10:11. On the 26th it was made on time and arrived about 2 hours late. Microsoft
-  documents that services may be slowed down to 1 s in every 30 s, or suspended
+- **While the PC sleeps the agent runs now and then, often without network.** A
+  daily summary can arrive hours late. Microsoft documents that services may be
+  slowed down to 1 s in every 30 s, or suspended
   ([source](https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/prepare-software-for-modern-standby)).
 - A plain rule of "no contact for 15 minutes" would fire almost every night.
 
@@ -51,11 +45,11 @@ Each report carries the state of the PC:
   limit of 15 it could take 20, and fail the criterion.
 - **One alert per silence**, and a message when contact returns.
 - **24 hours without any contact** always gives a notice, whatever the state. The
-  longest period measured was 13.5 hours.
+  longest period measured was well below that.
 - **The network failing at home also counts as silence.** The message says "no
   contact", never "the agent was stopped".
 - **A PC that never sleeps** gets a setting so that silence always alerts. This
-  is for the PC that is always on.
+  is for a PC that is always on.
 - **First a week of trial:** the cloud records the silence alerts it would send
   and does not send them. We compare them with the Windows log, then turn it on.
 
@@ -114,8 +108,8 @@ The cloud uses the same bot, with the token stored by `wrangler secret put`.
 
 ## Who watches the cloud
 
-Wrangler on this PC has a login that can change or delete the cloud side. Someone
-who controls the Windows user could turn off the silence alert.
+Wrangler keeps a login that can change or delete the cloud side. Someone who
+controls the Windows user that deploys could turn off the silence alert.
 
 - **Each side watches the other.** If the agent has network but the cloud does not
   answer for 30 minutes, the agent says so directly on Telegram.
@@ -126,7 +120,7 @@ who controls the Windows user could turn off the silence alert.
 ## NextDNS
 
 - **The key is entered in the Cloudflare dashboard from another device**, not from
-  this PC. It gives access to the whole account. It is created only when the
+  a monitored PC. It gives access to the whole account. It is created only when the
   reading task starts; until then, tests use invented answers.
 - The profile ID is stored as a secret too.
 - **Security blocks:** read in small pages with a saved position, using the

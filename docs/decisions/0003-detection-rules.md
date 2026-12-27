@@ -58,5 +58,5 @@ since then.
 
 ## Check with real events
 
-The last 7 days of this PC, without the Security log: 22 Chrome Remote Desktop
-connections gave 10 alerts. The only R7 was the firewall test of Phase 0.
+A week of real events, without the Security log: grouping cut the Chrome Remote
+Desktop alerts to less than half of the connections. There was no false R7.

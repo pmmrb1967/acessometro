@@ -17,10 +17,10 @@ A personal app that tells me, wherever I am:
 
 ## User
 
-- Just one: me (Paulo).
-- Devices: Windows 11 PCs, Android phone (Samsung) and a tablet.
-- The project is built and validated on one PC first. My other PCs, one of them always on as a server, are added and validated one by one when there is a final version.
-- Legitimate remote access: I installed Chrome Remote Desktop myself.
+- Just one: me.
+- Devices: Windows 11 PCs, a phone and a tablet. The details are in `PRIVATE.md`, outside Git.
+- The project is built and validated on one PC first. Others are added and validated one by one when there is a final version. Some may be always on.
+- Remote access can be legitimate, so a remote connection is a warning and not proof of an attack.
 
 ## What can be seen on each device
 
