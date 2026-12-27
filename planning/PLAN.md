@@ -6,7 +6,8 @@
 |---|---|---|
 | 0 | Confirm that Windows records what we need | — |
 | 1 | PC agent with Telegram alerts | 0 |
-| 2 | Cloud: ingestion, silence alert, NextDNS reading | 1 |
+| 1b | Three more detections in the agent | 1 |
+| 2 | Cloud: ingestion, silence alert, NextDNS reading | 1b |
 | 3 | Dashboard (PWA) with its own notifications and icon badge | 2 |
 | 4 | Block and allow domains | 3 |
 | 5 | Emergency actions on the PC | 4 and a security review |
@@ -154,6 +155,44 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 
 ---
 
+## Phase 1b — More detections
+
+**Goal:** notice three quiet ways of weakening the PC that Phase 1 does not alert on. Nothing starts before Phase 1 closes.
+
+### Rules
+
+The events are candidates, not facts. As in Phase 0, each one is confirmed on the PC before any rule is written.
+
+| Rule | Condition | Level | To explore |
+|---|---|---|---|
+| R11 Antivirus exclusion | A Defender exclusion was added | Warning | Defender/Operational 5007, which records the old and new setting. Is every kind recorded (folder, file type, process)? How many 5007 are unrelated? |
+| R12 Remote access tool | A known remote access tool was installed as a service (AnyDesk, TeamViewer, RustDesk and similar) | Warning | System 7045, already read. Which service names do they use? |
+| R13 Remote Desktop opened | RDP was turned on | Warning | Is there any reliable event? Candidates: firewall rule changes and the RDP service logs |
+| R14 Remote Desktop user | Account added to Remote Desktop Users, SID `S-1-5-32-555` | Warning | Security 4732, already read |
+
+Known limits: a remote access tool that runs without installing a service leaves no 7045, and a renamed service escapes a list of names.
+
+If no log shows that RDP was turned on, reading the setting itself is a separate decision, because `INTENT.md` says that the agent reads the Windows logs only.
+
+### Tasks
+
+- [ ] Explore: list the existing 5007, 7045 and firewall events, read-only
+- [ ] Explore: trigger each case, with my OK for each one because they change Defender, services or RDP, and undo it at once. A virtual machine is preferred for RDP and for the remote access tools
+- [ ] Anonymised fixtures, and the results in `docs/decisions/`. Drop any rule that proves impossible or too noisy, and say so here
+- [ ] R11 Antivirus exclusion, with tests
+- [ ] R12 Remote access tool, with tests. The same service must not also count as R10
+- [ ] R13 and R14 Remote Desktop, with tests
+- [ ] Update the README, the installed agent and the table of subjects in 0003
+
+### Acceptance criteria
+
+- [ ] Every rule is confirmed with a real event, or marked here as dropped with the reason
+- [ ] Each confirmed case arrives on Telegram in under 60 s, once
+- [ ] Removing an exclusion, and other Defender setting changes, trigger no alert
+- [ ] One week of real use stays within the limit of 3 immediate alerts, not counting my own remote connections
+
+---
+
 ## Phase 2 — Cloud
 
 **Goal:** know when the agent goes silent, and bring in NextDNS data.
@@ -170,7 +209,7 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 
 ### Tasks
 
-Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-phase-2-design.md`. No code before Phase 1 closes.
+Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-phase-2-design.md`. No code before Phase 1b closes.
 
 - [ ] Test on this PC whether Windows tells a service about Modern Standby in time to send a message. The result decides how the silence alert treats a PC with the screen off
 - [ ] `cloud/` project: TypeScript, tests, lint and the first D1 migration, all local

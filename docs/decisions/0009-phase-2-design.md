@@ -1,7 +1,7 @@
 # 0009 — Phase 2 design: cloud, silence and NextDNS
 
 **Status:** accepted on 2026-12-26. Nothing here is built yet. The code starts
-after Phase 1 closes. One point is open: silence with the screen off, which
+after Phase 1b closes. One point is open: silence with the screen off, which
 depends on the first task.
 
 ## How this PC sleeps
