@@ -56,6 +56,9 @@ one 4625 with `0xc000006a`, and R1 fired. The sample from Phase 0 had
 `0xc000006e`. The difference is most likely that the account has had a password
 since then.
 
+The fix was installed and checked live on the same day: the browser check wrote six
+new failures and R1 did not fire. The count of the earlier alert did not change.
+
 ## Check with real events
 
 A week of real events, without the Security log: grouping cut the Chrome Remote
