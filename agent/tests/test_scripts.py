@@ -123,6 +123,79 @@ def test_deletes_a_folder_without_following_links(tmp_path: Path) -> None:
     assert (kept / "file.txt").exists()
 
 
+# Uninstall
+
+
+def uninstall(folder: Path, stubs: str = "") -> subprocess.CompletedProcess[str]:
+    """Runs the real script beside a common.ps1 whose functions only say what they do."""
+    fakes = f"""
+$ServiceSid = 'S-1-5-80-1-2-3-4-5'
+$ProgramDir = '{folder / "program"}'
+$DataDir = '{folder / "data"}'
+$AuditRecord = '{folder / "none.json"}'
+function Test-Elevated {{ $true }}
+function Get-AgentService {{ $true }}
+function Stop-AgentService {{ Write-Host 'CALL stop' }}
+function Invoke-Native($Program, $Arguments) {{ Write-Host "CALL $Program $($Arguments[0])" }}
+function Remove-LocalGroupMember($SID, $Member) {{ Write-Host 'CALL group' }}
+function Remove-ServiceProfile {{ Write-Host 'CALL profile' }}
+function Remove-Folder($Path) {{ Write-Host "CALL folder $(Split-Path -Leaf $Path)" }}
+{stubs}
+"""
+    common = (SCRIPTS / "common.ps1").read_text(encoding="utf-8")
+    (folder / "common.ps1").write_text(common + fakes, encoding="utf-8")
+    script = folder / "uninstall.ps1"
+    script.write_bytes((SCRIPTS / "uninstall.ps1").read_bytes())
+    return subprocess.run(  # noqa: S603
+        [*POWERSHELL, "-File", str(script)], capture_output=True, text=True, timeout=60
+    )
+
+
+def calls(done: subprocess.CompletedProcess[str]) -> list[str]:
+    return [line[5:] for line in done.stdout.splitlines() if line.startswith("CALL ")]
+
+
+def test_leaves_the_group_while_the_service_still_exists(tmp_path: Path) -> None:
+    # Windows may not recognise the account once its service is gone.
+    done = uninstall(tmp_path)
+    assert done.returncode == 0, done.stderr
+    assert calls(done) == ["stop", "group", "sc.exe delete", "profile", "folder program"]
+
+
+def test_can_run_again_after_the_service_is_gone(tmp_path: Path) -> None:
+    done = uninstall(tmp_path, "function Get-AgentService { }")
+    assert done.returncode == 0, done.stderr
+    assert calls(done) == ["group", "profile", "folder program"]
+
+
+def remove_profile(find: str, remove: str) -> list[str]:
+    return powershell(
+        "function Start-Sleep { }; $script:tries = 0;"
+        f"function Get-CimInstance($ClassName, $Filter) {{ {find} }};"
+        f"function Remove-CimInstance($InputObject) {{ $script:tries++; {remove} }};"
+        'Remove-ServiceProfile 3>&1 | % { "$_" }; "tries $script:tries"'
+    ).splitlines()
+
+
+def test_deletes_only_the_profile_of_the_service() -> None:
+    out = remove_profile('Write-Host "$ClassName $Filter"; "found"', 'Write-Host "$InputObject"')
+    assert out == [f"Win32_UserProfile SID='{SERVICE_SID}'", "found", "tries 1"]
+
+
+def test_a_missing_profile_is_not_an_error() -> None:
+    assert remove_profile("", "") == ["tries 0"]
+
+
+def test_waits_for_windows_to_release_the_profile() -> None:
+    assert remove_profile("'found'", "if ($script:tries -lt 3) { throw 'in use' }") == ["tries 3"]
+
+
+def test_a_profile_that_stays_in_use_is_only_a_warning() -> None:
+    out = remove_profile("'found'", "throw 'in use'")
+    assert out[-1] == "tries 10"
+    assert "in use" in out[0]
+
+
 # Permissions
 
 
