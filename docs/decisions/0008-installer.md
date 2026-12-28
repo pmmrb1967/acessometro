@@ -24,6 +24,8 @@
   the language. Only what is missing is turned on, and it is recorded so that
   uninstalling turns off that and nothing else.
 - **The data stays after uninstalling**, unless `-RemoveData` is given.
+- **Uninstalling also deletes the profile** that Windows creates for the account of
+  the service. The agent stores nothing there, so a failure is only a warning.
 
 ## Consequences
 

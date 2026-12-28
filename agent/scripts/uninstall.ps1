@@ -21,17 +21,18 @@ $elevated = Test-Elevated
 if (-not $elevated -and -not $WhatIfPreference) { throw 'Run this in an elevated PowerShell.' }
 
 Write-Host 'Service'
-if (Get-AgentService) {
-    Invoke-Step 'stop and delete the service' {
-        Stop-AgentService
-        Invoke-Native 'sc.exe' @('delete', $ServiceName)
-    }
-}
+$service = Get-AgentService
+if ($service) { Invoke-Step 'stop the service' { Stop-AgentService } }
 else { Write-Host '  not installed' }
+# Before deleting the service: Windows may not recognise its account afterwards.
 Invoke-Step 'remove it from the group Event Log Readers' {
     try { Remove-LocalGroupMember -SID $EventLogReadersSid -Member $ServiceSid }
     catch [Microsoft.PowerShell.Commands.MemberNotFoundException] { Write-Host '    not a member' }
 }
+if ($service) {
+    Invoke-Step 'delete the service' { Invoke-Native 'sc.exe' @('delete', $ServiceName) }
+}
+Invoke-Step 'delete the profile that Windows created for it' { Remove-ServiceProfile }
 
 Write-Host 'Audit policy'
 if (-not $elevated) {

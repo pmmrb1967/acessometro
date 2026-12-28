@@ -51,6 +51,22 @@ function Stop-AgentService {
     (Get-Service -Name $ServiceName).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(40))
 }
 
+# Windows creates a profile for the account of the service, and keeps it when the service is
+# deleted. It takes a moment to release it after the service stops. The agent stores nothing
+# there, so a profile that cannot be deleted must not stop the rest.
+function Remove-ServiceProfile {
+    foreach ($try in 1..10) {
+        try {
+            $found = Get-CimInstance -ClassName Win32_UserProfile -Filter "SID='$ServiceSid'"
+            if ($found) { Remove-CimInstance -InputObject $found }
+            return
+        }
+        catch { $problem = $_ }
+        Start-Sleep -Seconds 2
+    }
+    Write-Warning "The profile of the service was not deleted: $problem"
+}
+
 # "rd" removes a link without following it. Remove-Item in PowerShell 5.1 may follow it,
 # and .NET fails on the links that uv creates.
 function Remove-Folder([string]$Path) {
