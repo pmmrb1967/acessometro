@@ -63,9 +63,20 @@ HELP_RUN = "read events in this console until Ctrl+C"
 HELP_RECENT = "show the latest stored alerts and events"
 HELP_SET_TELEGRAM = "connect the agent to your Telegram bot"
 HELP_TEST_ALERT = "send a test message to Telegram"
+HELP_SET_CLOUD = "create the key that signs the reports to the cloud"
+HELP_ADDRESS = "address of the cloud, such as https://example.workers.dev"
+HELP_REPLACE = "replace the key that exists: the PC must then be registered again"
 HELP_DATA = "folder with the database and config.toml"
 HELP_LIMIT = "how many alerts and events to show"
 
+BAD_ADDRESS = "The address must be https://name, without anything after the name."
+CLOUD_EXISTS = (
+    "This PC already has a key. With --replace it gets a new one, and the cloud refuses its "
+    "reports until it is registered again."
+)
+CLOUD_SAVED = """Key created. Register this PC in the cloud with these values, which are not secret.
+  Device:     {device}
+  Public key: {public_key}"""
 ASK_BOT = "Bot token (hidden, right-click to paste): "
 BAD_BOT = "That does not look like a bot token. Nothing was saved."
 OPEN_LINK = "Open this link on the phone or PC where you use Telegram and press Start:"

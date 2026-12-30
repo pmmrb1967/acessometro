@@ -82,6 +82,21 @@ One address, `POST /v1/report`, for heartbeats, alerts and events.
 **Known limit:** anyone can call the address and use up the free 100,000 requests
 a day. The PC alerts do not depend on it.
 
+### The key of the PC
+
+Built on 2026-12-30.
+
+- **`set-cloud` creates the key** and a random identifier, and shows only the
+  identifier and the public key. The private key is never shown.
+- **`cloud.bin` holds the key, the identifier and the address of the cloud**, protected
+  like the token (0007). The address is there so that only an administrator can send
+  the reports elsewhere. It must be `https`, except on `127.0.0.1` for tests.
+- **A key is replaced only with `--replace`**, always with a new identifier. The cloud
+  never replaces the key of a registered PC.
+- **The name of the PC in the cloud is chosen by hand**, never the Windows name.
+- An administrator of the PC can read the key, as with the token. If the PC is
+  compromised, delete its registration in the cloud.
+
 ### The exact format
 
 Built on 2026-12-30. Four headers: `X-Device` (UUID), `X-Time` (UTC with

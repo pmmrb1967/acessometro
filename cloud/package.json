@@ -8,7 +8,8 @@
     "types": "wrangler types --config ingest/wrangler.toml worker-configuration.d.ts",
     "lint": "npm run types && eslint .",
     "typecheck": "npm run types && tsc --noEmit",
-    "migrate:local": "wrangler d1 migrations apply acessometro --local --config ingest/wrangler.toml"
+    "migrate:local": "wrangler d1 migrations apply acessometro --local --config ingest/wrangler.toml",
+    "register-device": "node scripts/register-device.mjs"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.13.2",

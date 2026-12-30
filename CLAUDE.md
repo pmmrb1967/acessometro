@@ -30,8 +30,10 @@ acessometro/
 │   ├── src/acessometro_agent/
 │   │   ├── collectors/   Event log reader; sources.py lists the channels and events
 │   │   ├── rules/        Detection rules: pure functions, no I/O
-│   │   ├── notifiers/    Telegram (Phase 1), cloud (Phase 2)
+│   │   ├── notifiers/    Telegram
+│   │   ├── cloud/        Signing key and signature of the reports (Phase 2)
 │   │   ├── events.py     Event XML parser: pure function, no I/O
+│   │   ├── protected.py  Secrets on disk: DPAPI and file permissions
 │   │   ├── config.py     Limits read from a TOML file
 │   │   ├── store.py      Local SQLite: queue, bookmarks, history
 │   │   ├── summary.py    Daily summary at 09:00
@@ -85,11 +87,13 @@ uv run acessometro-agent run       # runs in the console, without installing the
 uv run acessometro-agent recent    # channel status, latest alerts and events
 uv run acessometro-agent set-telegram   # elevated; asks for the bot token and stores it encrypted
 uv run acessometro-agent test-alert     # elevated; sends a test message
+uv run acessometro-agent set-cloud --address https://...   # elevated; creates the signing key
 
 # Cloud (inside cloud/, from Phase 2)
 npm ci
 npm test ; npm run lint ; npm run typecheck
 npm run migrate:local
+npm run register-device -- <device> <public key> "<name>"   # local database only
 npx wrangler dev --config ingest/wrangler.toml
 ```
 
