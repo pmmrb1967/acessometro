@@ -127,7 +127,7 @@ def test_describe_an_error_that_was_not_raised() -> None:
 
 
 def test_only_the_service_and_administrators_get_access() -> None:
-    owner, access = credentials._ACCESS.split("D:")
+    owner, access = credentials.ACCESS.split("D:")
     assert owner == "O:BA"
     assert access == f"P(A;;FA;;;BA)(A;;FR;;;{credentials.SERVICE_SID})"
 
