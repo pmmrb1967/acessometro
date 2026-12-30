@@ -6,9 +6,14 @@ CREATE TABLE devices (
   name TEXT NOT NULL,
   kind TEXT NOT NULL,
   public_key TEXT NOT NULL,
-  -- Both empty until the first report.
+  -- Everything below is empty until the first report. This time is of the cloud's clock.
   last_seen_at TEXT CHECK (strftime('%Y-%m-%dT%H:%M:%fZ', last_seen_at) IS last_seen_at),
-  state TEXT CHECK (state IN ('awake', 'screen_off', 'sleeping', 'shutdown'))
+  state TEXT CHECK (state IN ('awake', 'screen_off', 'sleeping', 'shutdown')),
+  -- When the device said it, by its own clock: a late report must not replace a newer one.
+  state_at TEXT CHECK (strftime('%Y-%m-%dT%H:%M:%fZ', state_at) IS state_at),
+  agent_version TEXT,
+  queue_size INTEGER CHECK (queue_size >= 0),
+  unreadable_logs TEXT CHECK (json_valid(unreadable_logs))
 ) STRICT;
 
 CREATE TABLE events (

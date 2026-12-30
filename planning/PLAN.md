@@ -175,7 +175,7 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
 
 - [ ] Test on this PC whether Windows tells a service about Modern Standby in time to send a message. The result decides how the silence alert treats a PC with the screen off
 - [x] `cloud/` project: TypeScript, tests, lint and the first D1 migration, all local. `domains_seen` and `audit_log` come with the tasks that use them
-- [ ] `ingest` Worker: validates size, Ed25519 signature, clock (±5 min), single-use nonce and schema
+- [x] `ingest` Worker: validates size, Ed25519 signature, clock (±5 min), single-use nonce and schema
 - [ ] Agent: create and store the signing key, and register the PC
 - [ ] Agent: reports with state every 5 min, alerts and relevant events; announces screen off, sleep and shutdown, but not a stopped service
 - [ ] First deploy and end-to-end check
