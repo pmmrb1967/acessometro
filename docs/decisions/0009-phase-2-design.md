@@ -133,6 +133,29 @@ agent must produce the same signature.
   mistake. A new kind of event needs the cloud to be updated before the agent.
 - **A late report does not replace a newer state.** The order is by `X-Time`.
 
+### When the agent reports
+
+Built on 2026-12-30, without the screen and sleep states.
+
+- **Every 5 minutes, or in the next cycle (10 s) if there is an alert.** Events wait
+  for the regular report. Telegram always goes first in each cycle.
+- **The history stays on the PC.** Only what happens after the first start with a key
+  is sent. Logins by Windows itself and the browser check are never sent.
+- **Something is marked as sent only after a 200.** Without network it waits: 10 s,
+  then twice as long each time, up to 5 minutes.
+- **A report that is not accepted (400) is split** until the item to blame is found.
+  It stays only on the PC, and the log says its kind. If even an empty report is not
+  accepted, the agent and the cloud do not match: everything is kept, and it tries again
+  after 15 minutes, as with a 401.
+- **With a wrong clock (409) it signs with the time of the cloud.** It never changes the
+  clock of the PC.
+- **The shutdown is one attempt of about 2 seconds.** Stopping only the service announces
+  nothing.
+
+**Not proven yet:** with Fast Startup, Windows may suspend services at shutdown instead
+of telling them. If so, a normal shutdown would look like silence. It is checked together
+with the sleep states.
+
 ### What leaves the PC
 
 | Sent | Never sent |

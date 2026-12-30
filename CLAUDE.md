@@ -31,7 +31,7 @@ acessometro/
 │   │   ├── collectors/   Event log reader; sources.py lists the channels and events
 │   │   ├── rules/        Detection rules: pure functions, no I/O
 │   │   ├── notifiers/    Telegram
-│   │   ├── cloud/        Signing key and signature of the reports (Phase 2)
+│   │   ├── cloud/        Reports to the cloud: signing key, content and sending (Phase 2)
 │   │   ├── events.py     Event XML parser: pure function, no I/O
 │   │   ├── protected.py  Secrets on disk: DPAPI and file permissions
 │   │   ├── config.py     Limits read from a TOML file

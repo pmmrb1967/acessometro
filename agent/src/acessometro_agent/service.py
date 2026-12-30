@@ -37,6 +37,7 @@ class AgentService(win32serviceutil.ServiceFramework):  # type: ignore[misc]
     def __init__(self, arguments: Sequence[str]) -> None:
         super().__init__(arguments)
         self._stop = Event()
+        self._shutdown = Event()
 
     # Windows calls these from another thread.
 
@@ -45,20 +46,21 @@ class AgentService(win32serviceutil.ServiceFramework):  # type: ignore[misc]
         self._stop.set()
 
     def SvcShutdown(self) -> None:
+        self._shutdown.set()
         self.SvcStop()
 
     def SvcDoRun(self) -> None:
-        if not run_service(data_folder(), self._stop):
+        if not run_service(data_folder(), self._stop, self._shutdown):
             # Ending without telling Windows is what makes it start the service again.
             os._exit(1)
 
 
-def run_service(data: Path, stop: Event) -> bool:
+def run_service(data: Path, stop: Event, shutdown: Event | None = None) -> bool:
     """Run until `stop` is set. Returns False if the agent failed."""
     try:
         log_to_file(data)
         _logger.info("started")
-        serve(data, stop)
+        serve(data, stop, shutdown)
         _logger.info("stopped")
         return True
     except Exception as error:

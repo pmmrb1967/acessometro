@@ -72,6 +72,13 @@ ALTER TABLE events ADD COLUMN reported INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE alert_groups ADD COLUMN reported_count INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX events_unreported ON events (created_at) WHERE reported = 0;
 """,
+    # What the cloud already has, or does not need.
+    """
+ALTER TABLE events ADD COLUMN in_cloud INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE alert_groups ADD COLUMN cloud_count INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX events_for_cloud ON events (created_at) WHERE in_cloud = 0;
+CREATE INDEX alert_groups_for_cloud ON alert_groups (first_at) WHERE count > cloud_count;
+""",
 )
 
 
@@ -278,6 +285,39 @@ class Store:
         self._db.execute("UPDATE events SET reported = 1 WHERE reported = 0")
         self._db.execute(
             "UPDATE alert_groups SET reported_count = count WHERE count > reported_count"
+        )
+
+    # Reports to the cloud
+
+    def skip_history_for_cloud(self) -> None:
+        """Nothing stored until now goes to the cloud."""
+        self._db.execute("UPDATE events SET in_cloud = 1 WHERE in_cloud = 0")
+        self._db.execute("UPDATE alert_groups SET cloud_count = count WHERE count > cloud_count")
+
+    def events_for_cloud(self, limit: int) -> list[WindowsEvent]:
+        """Events that the cloud does not have, oldest first."""
+        return self._events(
+            "SELECT * FROM events WHERE in_cloud = 0 ORDER BY created_at, rowid LIMIT ?", limit
+        )
+
+    def alerts_for_cloud(self, limit: int) -> list[AlertGroup]:
+        """Alerts that are new to the cloud or whose count has grown, oldest first."""
+        return self._groups(
+            "SELECT * FROM alert_groups WHERE count > cloud_count ORDER BY first_at, rowid LIMIT ?",
+            limit,
+        )
+
+    def mark_events_for_cloud(self, events: Iterable[WindowsEvent]) -> None:
+        self._db.executemany(
+            "UPDATE events SET in_cloud = 1 WHERE event_uid = ?",
+            [(event.event_uid,) for event in events],
+        )
+
+    def mark_alerts_for_cloud(self, alerts: Iterable[AlertGroup]) -> None:
+        """The count is the one that was sent: a later one still has to go."""
+        self._db.executemany(
+            "UPDATE alert_groups SET cloud_count = ? WHERE key = ?",
+            [(alert.count, alert.key) for alert in alerts],
         )
 
     # Channel status
