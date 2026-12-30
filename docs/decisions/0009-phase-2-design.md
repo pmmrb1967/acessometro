@@ -82,6 +82,42 @@ One address, `POST /v1/report`, for heartbeats, alerts and events.
 **Known limit:** anyone can call the address and use up the free 100,000 requests
 a day. The PC alerts do not depend on it.
 
+### The exact format
+
+Built on 2026-12-30. Four headers: `X-Device` (UUID), `X-Time` (UTC with
+milliseconds, `2026-01-10T03:00:00.000Z`), `X-Nonce` (16 random bytes in base64url,
+22 characters) and `X-Signature` (base64). The signed text has 7 lines, joined by a
+line feed and without one at the end:
+
+```
+acessometro-report-v1
+POST
+/v1/report
+<X-Device>
+<X-Time>
+<X-Nonce>
+<SHA-256 of the body, in lowercase hexadecimal>
+```
+
+`cloud/test/signed-report.json` has a complete example with a public test key. The
+agent must produce the same signature.
+
+| Answer | Meaning for the agent |
+|---|---|
+| 200 | Everything was stored |
+| 400 | Signed well, but the content is not valid. Sending it again does not help |
+| 401 | Refused, without a reason |
+| 409 | The clock is wrong. The answer has `server_time` |
+| 413 | Too large |
+| 500 | Nothing was stored. Send it again later, with a new nonce |
+
+- **A report has at most 50 alerts and 50 events.** It is stored in one operation,
+  all or nothing.
+- **There is no free text in a report.** Every value is a number, a time, a hash or one
+  of a list (`cloud/ingest/report.ts`), so a name or an address cannot get in by
+  mistake. A new kind of event needs the cloud to be updated before the agent.
+- **A late report does not replace a newer state.** The order is by `X-Time`.
+
 ### What leaves the PC
 
 | Sent | Never sent |

@@ -1,0 +1,13 @@
+{
+  "about": "A report signed with the first public test key of RFC 8032, never used for anything real. The agent must produce exactly this message and signature.",
+  "private_key_hex": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+  "public_key": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+  "method": "POST",
+  "path": "/v1/report",
+  "device": "00000000-0000-4000-8000-000000000001",
+  "time": "2026-01-10T03:00:00.000Z",
+  "nonce": "AAECAwQFBgcICQoLDA0ODw",
+  "body": "{\"state\":\"awake\",\"agent_version\":\"0.1.0\",\"queue_size\":0,\"unreadable_logs\":[],\"alerts\":[],\"events\":[]}",
+  "message": "acessometro-report-v1\nPOST\n/v1/report\n00000000-0000-4000-8000-000000000001\n2026-01-10T03:00:00.000Z\nAAECAwQFBgcICQoLDA0ODw\na3729f8e9bc355c3d94eb74cd3e286c01c82325e7dcec1330c7a21a117b1dfec",
+  "signature": "W2iZDAGesjLbROiRaFRjC6DVUWvb6AnNv5VNVeXippz0gNUqZ1ZYAdFN+WvwHGmyBeHueNCyJgpZShcgGCdXAA=="
+}

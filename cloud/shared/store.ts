@@ -19,6 +19,66 @@ export interface Alert {
   lastAt: string;
 }
 
+export type State = "awake" | "screen_off" | "sleeping" | "shutdown";
+
+export interface DeviceState {
+  state: State;
+  /** When the device said it, by its own clock. */
+  stateAt: string;
+  agentVersion: string;
+  queueSize: number;
+  unreadableLogs: readonly string[];
+}
+
+export function publicKeyOf(db: D1Database, deviceId: string): Promise<string | null> {
+  return db.prepare("SELECT public_key FROM devices WHERE id = ?").bind(deviceId).first("public_key");
+}
+
+export async function isNonceUsed(db: D1Database, deviceId: string, nonce: string): Promise<boolean> {
+  const query = db.prepare("SELECT 1 FROM nonces WHERE device_id = ? AND nonce = ?");
+  return (await query.bind(deviceId, nonce).first()) !== null;
+}
+
+/** Fails if the nonce was already used, and with it the whole `db.batch()`. */
+export function useNonce(
+  db: D1Database,
+  deviceId: string,
+  nonce: string,
+  usedAt: string,
+): D1PreparedStatement {
+  return db
+    .prepare("INSERT INTO nonces (device_id, nonce, used_at) VALUES (?, ?, ?)")
+    .bind(deviceId, nonce, usedAt);
+}
+
+/** Any report proves contact, but one that arrives late does not replace a newer state. */
+export function saveState(
+  db: D1Database,
+  deviceId: string,
+  seenAt: string,
+  state: DeviceState,
+): D1PreparedStatement[] {
+  return [
+    db
+      .prepare("UPDATE devices SET last_seen_at = max(coalesce(last_seen_at, ''), ?) WHERE id = ?")
+      .bind(seenAt, deviceId),
+    db
+      .prepare(
+        `UPDATE devices
+         SET state = ?1, state_at = ?2, agent_version = ?3, queue_size = ?4, unreadable_logs = ?5
+         WHERE id = ?6 AND (state_at IS NULL OR state_at <= ?2)`,
+      )
+      .bind(
+        state.state,
+        state.stateAt,
+        state.agentVersion,
+        state.queueSize,
+        JSON.stringify(state.unreadableLogs),
+        deviceId,
+      ),
+  ];
+}
+
 /** Statements to run together with others in one `db.batch()`. Repeated events are ignored. */
 export function addEvents(
   db: D1Database,
