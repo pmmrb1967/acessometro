@@ -123,7 +123,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File agent\scripts\uninstall.ps1
 
 This removes the service, the profile that Windows created for it and the program,
 and turns off the auditing that the installer turned on. The data stays. To delete it too, which cannot be undone, add
-`-RemoveData`. To delete the bot, send `/deletebot` to BotFather.
+`-RemoveData`.
+
+If it warns that the profile was not deleted, Windows is still using it. Restart the PC
+and run the script again. If you are going to install the agent again, ignore the warning.
+
+To delete the bot, send `/deletebot` to BotFather.
 
 ## Problems
 

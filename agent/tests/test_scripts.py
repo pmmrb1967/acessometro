@@ -194,6 +194,7 @@ def test_a_profile_that_stays_in_use_is_only_a_warning() -> None:
     out = remove_profile("'found'", "throw 'in use'")
     assert out[-1] == "tries 10"
     assert "in use" in out[0]
+    assert "Restart the PC and run this script again" in out[0]
 
 
 # Permissions

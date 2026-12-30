@@ -1,6 +1,6 @@
 # PLAN — Acessómetro
 
-**Active phase: 1 — Agent with Telegram** (Phase 0 closed on 2026-12-22)
+**Active phase: 2 — Cloud** (Phase 0 closed on 2026-12-22, Phase 1 on 2026-12-30)
 
 | Phase | Deliverable | Depends on |
 |---|---|---|
@@ -140,7 +140,7 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 - [x] Daily summary at 09:00 (also acts as a sign of life)
 - [x] `run`, `recent`, `set-telegram` and `test-alert` commands
 - [x] Windows service under the `NT SERVICE\Acessometro` account
-- [ ] `install.ps1` and `uninstall.ps1`: code in `Program Files`, data in `ProgramData`, restricted permissions, auditing enabled only where needed and restored on uninstall (installed on 2026-12-23; uninstalling is still to be run)
+- [x] `install.ps1` and `uninstall.ps1`: code in `Program Files`, data in `ProgramData`, restricted permissions, auditing enabled only where needed and restored on uninstall (installed on 2026-12-23, uninstalled and installed again on 2026-12-30; the auditing part was not needed on this PC)
 - [x] `docs/installation.md`, including how to create the bot and get the `chat_id`
 
 ### Acceptance criteria
@@ -151,7 +151,7 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 - [x] After 10 minutes offline, alerts arrive later with no losses or duplicates
 - [x] After a PC restart, the service starts by itself and does not repeat old events
 - [x] An unprivileged user cannot change the code or read the secrets
-- [ ] One week of real use, with thresholds adjusted to the false alarms
+- [x] One week of real use, with thresholds adjusted to the false alarms (one false alarm, in R1, fixed; no threshold needed changing)
 
 ---
 
@@ -171,7 +171,7 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 
 ### Tasks
 
-Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-phase-2-design.md`. No code before Phase 1 closes.
+Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-phase-2-design.md`.
 
 - [ ] Test on this PC whether Windows tells a service about Modern Standby in time to send a message. The result decides how the silence alert treats a PC with the screen off
 - [ ] `cloud/` project: TypeScript, tests, lint and the first D1 migration, all local
