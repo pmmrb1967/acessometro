@@ -178,6 +178,8 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
 - [x] `ingest` Worker: validates size, Ed25519 signature, clock (±5 min), single-use nonce and schema
 - [x] Agent: create and store the signing key, and register the PC. Proven on the local database; the real PC is registered with the first deploy
 - [ ] Agent: reports with state every 5 min, alerts and relevant events; announces screen off, sleep and shutdown, but not a stopped service
+  - [x] Reports, alerts, events and shutdown
+  - [ ] Screen off and sleep, after the standby test. Also check that a shutdown with Fast Startup reaches the service
 - [ ] First deploy and end-to-end check
 - [ ] Silence alert: 10 min without contact while awake → Warning; 24 h without contact → notice. One week of trial before it sends anything
 - [ ] Agent: says on Telegram when the cloud does not answer for 30 min

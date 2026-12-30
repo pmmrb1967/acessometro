@@ -5,10 +5,12 @@ import hashlib
 import re
 import secrets
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime
 from uuid import uuid4
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from acessometro_agent.cloud.report import to_time
 
 PATH = "/v1/report"
 
@@ -45,7 +47,7 @@ def sign(
     identity: Identity, body: bytes, now: datetime, nonce: str | None = None
 ) -> dict[str, str]:
     """The headers of one report. Sending it again needs new ones: each nonce works once."""
-    time = now.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    time = to_time(now)
     nonce = nonce or secrets.token_urlsafe(16)
     signature = identity.key.sign(_message(identity.device, time, nonce, body))
     return {

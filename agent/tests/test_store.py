@@ -262,6 +262,7 @@ def test_upgrades_a_database_from_the_first_version(path: Path) -> None:
         with Store(path) as store:
             assert [group.count for group in store.recent_groups(5)] == [2]
             assert store.unreported_alerts() == [("R3", 2)]
+            assert [group.count for group in store.alerts_for_cloud(5)] == [2]
 
 
 # Alert groups and channel status

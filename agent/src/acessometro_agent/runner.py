@@ -4,10 +4,13 @@ import logging
 import platform
 import sqlite3
 from datetime import UTC, datetime, timedelta
+from importlib.metadata import version
 from pathlib import Path
 from threading import Event
 
 from acessometro_agent import strings
+from acessometro_agent.cloud.client import Cloud
+from acessometro_agent.cloud.reporter import Reporter
 from acessometro_agent.collectors import Collector, EventLog
 from acessometro_agent.config import Config, load_config
 from acessometro_agent.notifiers import Sender
@@ -21,9 +24,13 @@ _PRUNE_EVERY = timedelta(days=1)
 _logger = logging.getLogger(__name__)
 
 
-def serve(data: Path, stop: Event) -> None:
-    """Run the agent on this PC with the files in `data`, until `stop` is set."""
+def serve(data: Path, stop: Event, shutdown: Event | None = None) -> None:
+    """Run the agent on this PC with the files in `data`, until `stop` is set.
+
+    `shutdown` tells that it stops because Windows is shutting down.
+    """
     # Imported here so that the tests of the loop do not need Windows.
+    from acessometro_agent.cloud.identity import FILE, load_identity
     from acessometro_agent.collectors.windows_log import WindowsLog
     from acessometro_agent.notifiers.credentials import CredentialsError, load
 
@@ -40,16 +47,35 @@ def serve(data: Path, stop: Event) -> None:
                 _logger.warning(strings.TELEGRAM_MISSING)
             else:
                 sender = Sender(store, Telegram(credentials.token), credentials.chat_id)
-        run(WindowsLog(), store, config, stop, sender)
+        reporter = None
+        try:
+            identity = load_identity(data / FILE)
+        except CredentialsError as error:
+            _logger.error("Cloud: %s", error)
+        else:
+            if identity is not None:
+                cloud = Cloud(identity.address)
+                reporter = Reporter(store, cloud, identity, version("acessometro-agent"))
+        run(WindowsLog(), store, config, stop, sender, reporter)
+        # Not when only the service stops: that silence must be noticed.
+        if reporter is not None and shutdown is not None and shutdown.is_set():
+            reporter.shutdown(datetime.now(UTC))
 
 
 def run(
-    log: EventLog, store: Store, config: Config, stop: Event, sender: Sender | None = None
+    log: EventLog,
+    store: Store,
+    config: Config,
+    stop: Event,
+    sender: Sender | None = None,
+    reporter: Reporter | None = None,
 ) -> None:
     """Collect and send until `stop` is set. Without a sender, alerts wait in the queue."""
     collector = Collector(log, store, config)
     computer = platform.node()
     next_prune = datetime.now(UTC)
+    if reporter is not None:
+        reporter.start(next_prune)
     while not stop.is_set():
         now = datetime.now(UTC)
         collector.collect(now)
@@ -64,4 +90,10 @@ def run(
         except sqlite3.Error as error:
             # The next cycle tries again.
             _logger.error("database error (%s)", type(error).__name__)
+        if reporter is not None:
+            try:
+                # Last, so that the cloud never delays the alerts of this cycle.
+                reporter.report_due(now)
+            except sqlite3.Error as error:
+                _logger.error("Cloud: database error (%s)", type(error).__name__)
         stop.wait(INTERVAL_SECONDS)

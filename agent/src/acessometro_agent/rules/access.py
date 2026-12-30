@@ -59,10 +59,15 @@ def _logins(events: Sequence[WindowsEvent], config: Config) -> Iterator[Detectio
 def _is_failed_login(event: WindowsEvent) -> bool:
     if (event.provider, event.event_id) != (_SECURITY, 4625):
         return False
-    return not _is_browser_check(event.fields)
+    return not is_browser_check(event)
 
 
-def _is_browser_check(fields: Mapping[str, str]) -> bool:
+def is_browser_check(event: WindowsEvent) -> bool:
+    """A failed login that nobody tried."""
+    return (event.provider, event.event_id) == (_SECURITY, 4625) and _checks_password(event.fields)
+
+
+def _checks_password(fields: Mapping[str, str]) -> bool:
     """Chrome and Edge test for a blank password, in the session of the user.
 
     The same codes from the network or the lock screen still count.

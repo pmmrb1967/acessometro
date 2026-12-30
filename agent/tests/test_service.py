@@ -44,7 +44,7 @@ def test_stops_soon_after_windows_asks(tmp_path: Path, monkeypatch: pytest.Monke
     monkeypatch.setenv("PROGRAMDATA", str(tmp_path))
     running = Event()
 
-    def serve(data: Path, stop: Event) -> None:
+    def serve(data: Path, stop: Event, shutdown: Event | None) -> None:
         assert data == folder
         running.set()
         assert stop.wait(10)
@@ -65,8 +65,8 @@ def test_stops_soon_after_windows_asks(tmp_path: Path, monkeypatch: pytest.Monke
     assert "INFO stopped" in log
 
 
-def failing(message: str) -> Callable[[Path, Event], None]:
-    def serve(data: Path, stop: Event) -> None:
+def failing(message: str) -> Callable[[Path, Event, Event | None], None]:
+    def serve(data: Path, stop: Event, shutdown: Event | None) -> None:
         raise ValueError(message)
 
     return serve
@@ -172,7 +172,7 @@ def test_detection_goes_on_without_a_readable_token(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     senders: list[object] = []
-    monkeypatch.setattr(runner, "run", lambda *arguments: senders.append(arguments[-1]))
+    monkeypatch.setattr(runner, "run", lambda *arguments: senders.append(arguments[4]))
 
     runner.serve(tmp_path, Event())
     (tmp_path / "telegram.bin").write_bytes(b"damaged")
