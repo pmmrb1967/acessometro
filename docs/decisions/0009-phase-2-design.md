@@ -1,8 +1,7 @@
 # 0009 — Phase 2 design: cloud, silence and NextDNS
 
-**Status:** accepted on 2026-12-26. Nothing here is built yet. The code starts
-after Phase 1 closes. One point is open: silence with the screen off, which
-depends on the first task.
+**Status:** accepted on 2026-12-26. Being built since Phase 1 closed on 2026-12-30.
+One point is open: silence with the screen off, which depends on the first task.
 
 ## How a PC with Modern Standby sleeps
 
@@ -151,6 +150,9 @@ Approved by the user on 2026-12-26.
 | Cloud | `hono` | Already chosen in D4 |
 | Cloud | `zod` | Validates every field that arrives. Used in the user's other projects |
 | Cloud, development only | `wrangler`, `typescript`, `vitest`, `@cloudflare/vitest-plugin`, `eslint` | Already chosen in `CLAUDE.md` |
+| Cloud, development only | `typescript-eslint` | `eslint` cannot read TypeScript without it. Approved on 2026-12-30 |
+
+TypeScript stays at 6.0 until `typescript-eslint` accepts version 7.
 
 A shared secret would avoid `cryptography`, but then the cloud could impersonate
 the PC, which D2 rules out.

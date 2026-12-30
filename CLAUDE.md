@@ -87,9 +87,10 @@ uv run acessometro-agent set-telegram   # elevated; asks for the bot token and s
 uv run acessometro-agent test-alert     # elevated; sends a test message
 
 # Cloud (inside cloud/, from Phase 2)
-npm test ; npm run typecheck
-npx wrangler dev
-npx wrangler d1 migrations apply acessometro --local
+npm ci
+npm test ; npm run lint ; npm run typecheck
+npm run migrate:local
+npx wrangler dev --config ingest/wrangler.toml
 ```
 
 Update this section when the real commands change.

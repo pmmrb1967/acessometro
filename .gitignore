@@ -19,3 +19,8 @@ __pycache__/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+
+# Cloud
+node_modules/
+.wrangler/
+worker-configuration.d.ts

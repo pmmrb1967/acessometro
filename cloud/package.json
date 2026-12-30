@@ -1,0 +1,21 @@
+{
+  "name": "acessometro-cloud",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "test": "vitest run",
+    "types": "wrangler types --config ingest/wrangler.toml worker-configuration.d.ts",
+    "lint": "npm run types && eslint .",
+    "typecheck": "npm run types && tsc --noEmit",
+    "migrate:local": "wrangler d1 migrations apply acessometro --local --config ingest/wrangler.toml"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
+  }
+}
