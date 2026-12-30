@@ -15,7 +15,8 @@ and sends a message.
 
 ## Status
 
-In development. **Only the Windows agent exists today.**
+In development. **Only the Windows agent works today.** The cloud part
+has just been started and does nothing yet.
 
 | Part | State |
 |---|---|
