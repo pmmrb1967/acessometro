@@ -64,7 +64,10 @@ function Remove-ServiceProfile {
         catch { $problem = $_ }
         Start-Sleep -Seconds 2
     }
-    Write-Warning "The profile of the service was not deleted: $problem"
+    # Seen on a real PC: Windows kept it loaded until a restart, with no process using the account.
+    Write-Warning ("The profile of the service was not deleted: $problem " +
+        'Restart the PC and run this script again to delete it. ' +
+        'If you are going to install the agent again, ignore this.')
 }
 
 # "rd" removes a link without following it. Remove-Item in PowerShell 5.1 may follow it,

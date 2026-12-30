@@ -26,6 +26,7 @@
 - **The data stays after uninstalling**, unless `-RemoveData` is given.
 - **Uninstalling also deletes the profile** that Windows creates for the account of
   the service. The agent stores nothing there, so a failure is only a warning.
+  Windows may keep it in use until a restart, so the warning asks for one.
 
 ## Consequences
 
@@ -40,5 +41,12 @@
 
 On 2026-12-23 the service ran as `NT SERVICE\Acessometro` with one privilege, read
 the 6 logs and listened on no port. A console that was not elevated could not
-change the program, nor list or read the data. The audit policy needed no change,
-so that part and `uninstall.ps1` have not run for real.
+change the program, nor list or read the data. The audit policy needed no change.
+
+On 2026-12-30 `uninstall.ps1` ran for real. It removed the service, its group
+membership and the program, and kept the data. The profile stayed: Windows still had
+its registry loaded minutes later, with no process of that account. What held it is
+unknown. After a restart it was deleted at once. Installing again kept the token, read
+the 6 logs and sent the test message.
+
+Turning auditing on and off has not run for real, because this PC did not need it.

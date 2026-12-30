@@ -19,7 +19,7 @@ In development. **Only the Windows agent exists today.**
 
 | Part | State |
 |---|---|
-| Windows agent with Telegram alerts | Works, in trial on one PC. The uninstaller has not been tested on a real installation yet |
+| Windows agent with Telegram alerts | Works, in use on one PC |
 | Alert when a PC goes silent, NextDNS reading | Planned |
 | Dashboard, as an installable web app | Planned |
 | Blocking domains, emergency actions on the PC | Planned |
