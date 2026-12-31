@@ -186,10 +186,10 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
   - [ ] Trial week from 2026-12-31: compare what was written with the Windows log
   - [ ] Send it on Telegram, and say when contact returns
 - [x] Agent: says on Telegram when the cloud does not answer for 30 min
-- [ ] NextDNS reading: security blocks only, in small pages because of the 10 ms CPU limit.
+- [x] NextDNS reading: security blocks only, in small pages because of the 10 ms CPU limit.
   - [x] Reading and storage, tested with invented answers and deployed. Off until the key is set
   - [x] Check with the test profile
-  - [ ] Turn it on for the real profile
+  - [x] Turn it on for the real profile
 - [ ] New domains per device: 14 days of learning without alerts, then only in the summary
 - [ ] Delete old data: nonces after 15 min, events and network blocks after 30 days, alerts after 90 days, domains 90 days after last seen
 
