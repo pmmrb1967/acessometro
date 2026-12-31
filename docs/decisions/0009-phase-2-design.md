@@ -263,7 +263,10 @@ controls the Windows user that deploys could turn off the silence alert.
   - The blocks and the position are stored together, so nothing is lost or counted twice.
   - The last 2 minutes wait, because entries may still be on their way to the log.
   - **The key can also change the account**, and the documentation has no read-only keys. The
-    code only reads.
+    code only reads. The project has a key of its own, which can be deleted in the account
+    page without affecting anything else.
+  - Checked with the test profile on 2026-12-31: of 9 lookups from two devices, the 5 blocked
+    for security were stored with their reasons, and the ads and the normal domain were not.
 - **New domains need care.** Reading every query is close to the browsing history
   that `INTENT.md` excludes, and may not fit in 10 ms. The task first checks
   whether NextDNS gives totals per domain. Only the main domain is stored

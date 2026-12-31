@@ -188,7 +188,7 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
 - [x] Agent: says on Telegram when the cloud does not answer for 30 min
 - [ ] NextDNS reading: security blocks only, in small pages because of the 10 ms CPU limit.
   - [x] Reading and storage, tested with invented answers and deployed. Off until the key is set
-  - [ ] Check with the test profile
+  - [x] Check with the test profile
   - [ ] Turn it on for the real profile
 - [ ] New domains per device: 14 days of learning without alerts, then only in the summary
 - [ ] Delete old data: nonces after 15 min, events and network blocks after 30 days, alerts after 90 days, domains 90 days after last seen
@@ -328,7 +328,7 @@ If yes, before any code: per-user data separation, a signed installer, visible c
 | Someone gets into the dashboard | Passkeys, session validated on every request, security review, fresh authentication for PC actions |
 | Someone sends fake events | Ed25519 signature, nonce and time window |
 | The Cloudflare account is compromised | 2FA on the account, no free-form commands, minimal data |
-| The NextDNS key leaks | Cloud only. Confirm in Phase 2 whether a new one can be generated |
+| The NextDNS key leaks | Cloud only, and a key of its own. In the NextDNS account a key can be deleted and a new one created |
 | The agent is stopped | Silence alert |
 | Malicious code through a user name or domain | Validation, escaping and CSP |
 | Compromised dependency | Few dependencies, pinned versions, review before updating |
