@@ -239,6 +239,8 @@ controls the Windows user that deploys could turn off the silence alert.
     network, asleep or off, the 30 minutes start again.
   - A refusal counts too: it is what a deleted Worker or registration looks like.
   - One message when it is lost and one when it returns, also across restarts.
+  - Checked on the real PC, by making the cloud refuse it: both messages arrived, and the
+    cloud wrote down the silence too.
 - An attacker must then stop both, and the missing daily summary is still a sign.
 - **Accepted for now.** Before Phase 5, when the cloud starts to influence the
   PC, review this access again.

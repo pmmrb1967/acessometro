@@ -185,7 +185,7 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
   - [x] Notice each silence and write it down, without sending
   - [ ] Trial week from 2026-12-31: compare what was written with the Windows log
   - [ ] Send it on Telegram, and say when contact returns
-- [ ] Agent: says on Telegram when the cloud does not answer for 30 min. Built and tested. Left: the check on the real PC
+- [x] Agent: says on Telegram when the cloud does not answer for 30 min
 - [ ] NextDNS reading: security blocks only, in small pages because of the 10 ms CPU limit
 - [ ] New domains per device: 14 days of learning without alerts, then only in the summary
 - [ ] Delete old data: nonces after 15 min, events after 30 days, alerts after 90 days, domains 90 days after last seen
