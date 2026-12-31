@@ -191,7 +191,7 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
   - [x] Check with the test profile
   - [x] Turn it on for the real profile
 - [ ] New domains per device: 14 days of learning without alerts, then only in the summary
-- [ ] Delete old data: nonces after 15 min, events and network blocks after 30 days, alerts after 90 days, domains 90 days after last seen
+- [x] Delete old data: nonces after 15 min, events and network blocks after 30 days, alerts and silences after 90 days. Domains, 90 days after last seen, come with their task
 
 A single cron every 5 min does everything. The free account allows only 5 cron triggers.
 
