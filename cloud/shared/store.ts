@@ -1,6 +1,7 @@
 /** Data access. Every value goes in as a parameter, never inside the SQL text. */
 
 import type { Block } from "./blocks";
+import type { Client } from "./domains";
 import type { LastContact } from "./silence";
 
 export type Severity = "info" | "warning" | "critical";
@@ -236,6 +237,9 @@ const RETENTION = [
   { table: "nonces", key: "device_id, nonce", time: "used_at", minutes: 15 },
   { table: "events", key: "event_uid", time: "occurred_at", minutes: 30 * 24 * 60 },
   { table: "network_blocks", key: "client_id, domain, day", time: "last_at", minutes: 30 * 24 * 60 },
+  { table: "domains_seen", key: "client_id, domain", time: "last_day", minutes: 90 * 24 * 60 },
+  // A device that comes back later is learned again.
+  { table: "network_clients", key: "client_id", time: "last_day", minutes: 90 * 24 * 60 },
   { table: "alerts", key: "id", time: "last_at", minutes: 90 * 24 * 60 },
   // One that lasts has no end, so it stays.
   { table: "silences", key: "id", time: "ended_at", minutes: 90 * 24 * 60 },
@@ -251,4 +255,73 @@ export function deleteOldData(db: D1Database, now: Date, limit = 500): D1Prepare
       )
       .bind(new Date(now.getTime() - minutes * 60_000).toISOString(), limit),
   );
+}
+
+/** For this time everything that a device contacts is known. */
+export const LEARNING_DAYS = 14;
+
+export interface PendingClient {
+  id: string;
+  since: string;
+  until: string;
+  cursor: string | null;
+}
+
+/** Notes that there is something to read of these devices. */
+export function addClients(
+  db: D1Database,
+  clients: readonly Client[],
+  since: string,
+  until: string,
+): D1PreparedStatement[] {
+  // What was still pending is read again together with the new day: nothing counts twice.
+  const add = db.prepare(
+    `INSERT INTO network_clients (client_id, client_name, first_day, last_day, since, until)
+     VALUES (?1, ?2, date(?3), date(?4, '-1 day'), ?3, ?4)
+     ON CONFLICT (client_id) DO UPDATE
+     SET client_name = excluded.client_name, last_day = excluded.last_day,
+       since = coalesce(since, excluded.since), until = excluded.until, cursor = NULL`,
+  );
+  return clients.map(({ id, name }) => add.bind(id, name, since, until));
+}
+
+/** Any of them, so that one that always fails does not stop the others. */
+export function pendingClient(db: D1Database): Promise<PendingClient | null> {
+  return db
+    .prepare(
+      `SELECT client_id AS id, since, until, cursor FROM network_clients
+       WHERE since IS NOT NULL ORDER BY random() LIMIT 1`,
+    )
+    .first<PendingClient>();
+}
+
+/** One statement for all, because D1 charges and limits each one. */
+export function addDomains(
+  db: D1Database,
+  { id, until }: PendingClient,
+  domains: readonly string[],
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO domains_seen (client_id, domain, first_day, last_day, is_new)
+       SELECT c.client_id, d.value, date(?2, '-1 day'), date(?2, '-1 day'),
+         date(?2, '-1 day') >= date(c.first_day, ?4)
+       FROM network_clients AS c, json_each(?3) AS d WHERE c.client_id = ?1
+       ON CONFLICT (client_id, domain) DO UPDATE SET last_day = max(last_day, excluded.last_day)`,
+    )
+    .bind(id, until, JSON.stringify([...new Set(domains)]), `+${String(LEARNING_DAYS)} days`);
+}
+
+/** The next page to read of a device. Without one, it is finished. */
+export function saveClientPage(db: D1Database, id: string, cursor: string | null): D1PreparedStatement {
+  return cursor === null
+    ? db
+        .prepare("UPDATE network_clients SET since = NULL, until = NULL, cursor = NULL WHERE client_id = ?")
+        .bind(id)
+    : db.prepare("UPDATE network_clients SET cursor = ? WHERE client_id = ?").bind(cursor, id);
+}
+
+/** Read this device again from the first page. */
+export function restartClient(db: D1Database, id: string): D1PreparedStatement {
+  return db.prepare("UPDATE network_clients SET cursor = NULL WHERE client_id = ?").bind(id);
 }
