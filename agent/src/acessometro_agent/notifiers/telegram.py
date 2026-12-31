@@ -56,6 +56,16 @@ class Telegram:
     def send(self, chat_id: int, text: str) -> None:
         self._call("sendMessage", {"chat_id": chat_id, "text": text})
 
+    def answers(self) -> bool:
+        """Is there network? A refusal is an answer too."""
+        try:
+            self._call("getMe", {})
+        except UnreachableError:
+            return False
+        except (RejectedError, SlowDownError):
+            pass
+        return True
+
     def bot_name(self) -> str:
         return str(self._call("getMe", {})["username"])
 

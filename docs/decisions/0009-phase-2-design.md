@@ -234,7 +234,11 @@ Wrangler keeps a login that can change or delete the cloud side. Someone who
 controls the Windows user that deploys could turn off the silence alert.
 
 - **Each side watches the other.** If the agent has network but the cloud does not
-  answer for 30 minutes, the agent says so directly on Telegram.
+  answer for 30 minutes, the agent says so directly on Telegram. Built on 2026-12-31:
+  - "Has network" means that Telegram answers after each failure of the cloud. Without
+    network, asleep or off, the 30 minutes start again.
+  - A refusal counts too: it is what a deleted Worker or registration looks like.
+  - One message when it is lost and one when it returns, also across restarts.
 - An attacker must then stop both, and the missing daily summary is still a sign.
 - **Accepted for now.** Before Phase 5, when the cloud starts to influence the
   PC, review this access again.

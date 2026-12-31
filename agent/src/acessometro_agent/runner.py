@@ -11,6 +11,7 @@ from threading import Event
 from acessometro_agent import strings
 from acessometro_agent.cloud.client import Cloud
 from acessometro_agent.cloud.reporter import Reporter
+from acessometro_agent.cloud.watch import CloudWatch
 from acessometro_agent.collectors import Collector, EventLog
 from acessometro_agent.config import Config, load_config
 from acessometro_agent.notifiers import Sender
@@ -38,6 +39,7 @@ def serve(data: Path, stop: Event, power: Power | None = None) -> None:
     config = load_config(data / "config.toml")
     with Store(data / "agent.db") as store:
         sender = None
+        telegram = None
         try:
             credentials = load(data / "telegram.bin")
         except CredentialsError as error:
@@ -47,9 +49,11 @@ def serve(data: Path, stop: Event, power: Power | None = None) -> None:
             if credentials is None:
                 _logger.warning(strings.TELEGRAM_MISSING)
             else:
-                sender = Sender(store, Telegram(credentials.token), credentials.chat_id)
+                telegram = Telegram(credentials.token)
+                sender = Sender(store, telegram, credentials.chat_id)
         reporter = None
-        watch = None
+        power_watch = None
+        cloud_watch = None
         try:
             identity = load_identity(data / FILE)
         except CredentialsError as error:
@@ -61,12 +65,14 @@ def serve(data: Path, stop: Event, power: Power | None = None) -> None:
                 reporter = Reporter(store, cloud, identity, version("acessometro-agent"), power)
                 power.announce = reporter.announce
                 power.newest = newest_power_event
-                watch = PowerWatch(power.changed)
+                power_watch = PowerWatch(power.changed)
+                if telegram is not None:
+                    cloud_watch = CloudWatch(store, power, telegram.answers, platform.node())
         try:
-            run(WindowsLog(), store, config, stop, sender, reporter)
+            run(WindowsLog(), store, config, stop, sender, reporter, cloud_watch)
         finally:
-            if watch is not None:
-                watch.close()
+            if power_watch is not None:
+                power_watch.close()
         # Again, if the first attempt failed. Not when only the service stops: that silence
         # must be noticed.
         if reporter is not None and power is not None and power.state is State.SHUTDOWN:
@@ -80,6 +86,7 @@ def run(
     stop: Event,
     sender: Sender | None = None,
     reporter: Reporter | None = None,
+    cloud_watch: CloudWatch | None = None,
 ) -> None:
     """Collect and send until `stop` is set. Without a sender, alerts wait in the queue."""
     collector = Collector(log, store, config)
@@ -104,7 +111,9 @@ def run(
         if reporter is not None:
             try:
                 # Last, so that the cloud never delays the alerts of this cycle.
-                reporter.report_due(now)
+                answered = reporter.report_due(now)
+                if cloud_watch is not None:
+                    cloud_watch.check(now, answered)
             except sqlite3.Error as error:
                 _logger.error("Cloud: database error (%s)", type(error).__name__)
         stop.wait(INTERVAL_SECONDS)

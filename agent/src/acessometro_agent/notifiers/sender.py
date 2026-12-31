@@ -91,6 +91,8 @@ def _text_of(payload: str, now: datetime) -> str:
     alert = json.loads(payload)
     if alert.get("kind") == "summary":
         return summary_text(alert, now)
+    if alert.get("kind") in ("cloud-lost", "cloud-back"):
+        return cloud_text(alert, now)
     occurred_at = datetime.fromisoformat(alert["occurred_at"])
     return alert_text(alert["rule"], alert["level"], alert["computer"], occurred_at, now)
 
@@ -103,6 +105,23 @@ def alert_text(rule: str, level: str, computer: str, occurred_at: datetime, now:
     ]
     if now - occurred_at > _LATE:
         lines.append(strings.ALERT_LATE.format(age=strings.age(now - occurred_at)))
+    return "\n".join(lines)
+
+
+def cloud_text(message: Mapping[str, Any], now: datetime) -> str:
+    since = datetime.fromisoformat(message["since"])
+    at = datetime.fromisoformat(message["at"])
+    lost = message["kind"] == "cloud-lost"
+    lines = [
+        f"{strings.LEVEL_NAMES['warning']}: {strings.CLOUD_LOST}" if lost else strings.CLOUD_BACK,
+        strings.ALERT_DEVICE.format(device=message["computer"][:_MAX_DEVICE_CHARS]),
+        strings.CLOUD_SINCE.format(time=strings.local_time(since)),
+        strings.CLOUD_LOST_MEANS
+        if lost
+        else strings.CLOUD_UNTIL.format(time=strings.local_time(at)),
+    ]
+    if now - at > _LATE:
+        lines.append(strings.CLOUD_LATE.format(age=strings.age(now - at)))
     return "\n".join(lines)
 
 

@@ -79,10 +79,10 @@ class Reporter:
                 self._store.skip_history_for_cloud()
                 self._store.set_bookmark(_BOOKMARK, now.isoformat())
 
-    def report_due(self, now: datetime) -> None:
+    def report_due(self, now: datetime) -> bool | None:
         """Report every 5 minutes, or at once if there are alerts or the state changed.
 
-        Never raises CloudError.
+        Returns if the cloud accepted it, or None if nothing was sent. Never raises CloudError.
         """
         self._power.check()
         state = self._power.state
@@ -93,13 +93,13 @@ class Reporter:
             self._paused_state = state
         # "<=": if the clock was set back, the pause no longer makes sense.
         if self._paused_at is not None and self._paused_at <= now < self._paused_at + self._pause:
-            return
+            return None
         self._paused_at = None
 
         alerts = self._store.alerts_for_cloud(MAX_ITEMS)
         regular = self._last_ok is None or not self._last_ok <= now < self._last_ok + EVERY
         if not (alerts or regular or self._more or self._told[1] is not state):
-            return
+            return None
 
         waiting = self._store.events_for_cloud(MAX_ITEMS)
         events = [event for event in waiting if is_reported(event)]
@@ -109,22 +109,24 @@ class Reporter:
         try:
             self._deliver([*alerts, *events])
         except _BudgetError:
+            # It answers, and there is more to send.
             self._more = True
-            return
+            return True
         except InvalidReportError:
             # Even without items: this version of the agent and the cloud do not match.
             self._wait(_REFUSED_WAIT, _REFUSED_WAIT, "the cloud does not accept these reports")
-            return
+            return False
         except RefusedError as error:
             self._wait(_REFUSED_WAIT, _REFUSED_WAIT, str(error))
-            return
+            return False
         except CloudError as error:
             self._wait(_FIRST_WAIT, _MAX_WAIT, str(error))
-            return
+            return False
         self._last_ok = now
         self._failures = 0
         self._more = MAX_ITEMS in (len(alerts), len(waiting))
         self._log_change(None)
+        return True
 
     def announce(self) -> None:
         """Tell the cloud now that the silence to come is expected, unless it knows.
