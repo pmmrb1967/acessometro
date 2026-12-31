@@ -94,7 +94,8 @@ uv run acessometro-agent set-cloud --address https://...   # elevated; creates t
 npm ci
 npm test ; npm run lint ; npm run typecheck
 npm run migrate:local
-npm run register-device -- <device> <public key> "<name>"   # local database only
+npm run register-device -- <device> <public key> "<name>"   # local database; --remote for the real one
+npm run migrate:remote ; npm run deploy:ingest   # only with my OK
 npx wrangler dev --config ingest/wrangler.toml
 ```
 

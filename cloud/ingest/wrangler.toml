@@ -1,9 +1,12 @@
-# Receives the reports of the agent. Only local for now: before the first deploy this file
-# needs the account_id and the real database_id (see docs/decisions/0009-phase-2-design.md).
+# Receives the reports of the agent. The account and the database are identifiers, not secrets.
 name = "ingest"
 main = "index.ts"
+account_id = "604c46f1e9e1f2bc7fdb3545581e801d"
 compatibility_date = "2026-12-01"
 send_metrics = false
+workers_dev = true
+# Every version would get its own public address.
+preview_urls = false
 
 # Workers Logs stay off: nothing about the devices may appear in them.
 [observability]
@@ -12,5 +15,5 @@ enabled = false
 [[d1_databases]]
 binding = "DB"
 database_name = "acessometro"
-database_id = "local"
+database_id = "d8ea5725-5ed4-4bf6-95d8-3799586f696f" # created with --jurisdiction eu
 migrations_dir = "../migrations"
