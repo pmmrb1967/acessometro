@@ -430,17 +430,20 @@ def test_a_clock_set_back_does_not_stop_the_reports(agent: Reporter, cloud: Fake
 
 
 def test_announces_the_shutdown_once_even_while_waiting(
-    agent: Reporter, store: Store, cloud: FakeCloud, caplog: pytest.LogCaptureFixture
+    agent: Reporter, store: Store, cloud: FakeCloud, power: Power, caplog: pytest.LogCaptureFixture
 ) -> None:
+    caplog.set_level(logging.INFO)
     cloud.answer = offline
     cycles(agent, cloud, 1)
+    power.shutting_down()
+    assert "shutdown could not be announced" in caplog.text
     cloud.answer = lambda content: None
     store.add_events([event(1)])
-    agent.shutdown()
+    agent.announce()
+    agent.announce()
+    power.shutting_down()
     assert [(r["state"], r["events"]) for r in cloud.reports] == [("shutdown", [])]
-    cloud.answer = offline
-    agent.shutdown()
-    assert "could not be announced" in caplog.text
+    assert caplog.text.count("shutdown announced") == 1
 
 
 # Screen off, sleep and Fast Startup
@@ -569,21 +572,35 @@ class SilentLog:
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="needs Windows")
-@pytest.mark.parametrize("by_windows", [True, False])
+@pytest.mark.parametrize(
+    ("by_windows", "first_answer"),
+    [(True, lambda content: None), (True, offline), (False, offline)],
+)
 def test_only_a_shutdown_of_windows_is_announced(
-    tmp_path: Path, cloud: FakeCloud, monkeypatch: pytest.MonkeyPatch, by_windows: bool
+    tmp_path: Path,
+    cloud: FakeCloud,
+    monkeypatch: pytest.MonkeyPatch,
+    by_windows: bool,
+    first_answer: Callable[[dict[str, Any]], httpx.Response | None],
 ) -> None:
     from acessometro_agent.cloud import identity
 
-    stop, shutdown = Event(), Event()
+    stop, power = Event(), Power()
     client = Cloud(IDENTITY.address, httpx.MockTransport(cloud))
     monkeypatch.setattr(identity, "load_identity", lambda path: IDENTITY)
     monkeypatch.setattr(runner, "Cloud", lambda address: client)
     monkeypatch.setattr("acessometro_agent.collectors.windows_log.WindowsLog", SilentLog)
-    monkeypatch.setattr(stop, "wait", lambda seconds: stop.set())
-    if by_windows:
-        shutdown.set()
-    runner.serve(tmp_path, stop, shutdown)
+
+    def wait(seconds: float) -> None:
+        if by_windows:
+            cloud.answer = first_answer
+            power.shutting_down()
+            cloud.answer = lambda content: None
+        stop.set()
+
+    monkeypatch.setattr(stop, "wait", wait)
+    runner.serve(tmp_path, stop, power)
+    # Once, also when the first attempt failed.
     assert [r["state"] for r in cloud.reports] == ["awake", *(["shutdown"] if by_windows else [])]
 
 

@@ -79,7 +79,6 @@ request at each notice from Windows.
 - **The margin is small on battery**, where the network can be gone about 6 s after sleep
   begins. An announcement that fails causes at most a false alarm, and the trial week of
   the silence alert counts them.
-- **Not measured:** a restart, which uses the normal shutdown notice.
 - The temporary service was removed from the PC and its code was not kept.
 
 ## Reports from the PC
@@ -170,8 +169,9 @@ Built on 2026-12-30.
   after 15 minutes, as with a 401.
 - **With a wrong clock (409) it signs with the time of the cloud.** It never changes the
   clock of the PC.
-- **The shutdown is one attempt of about 2 seconds.** Stopping only the service announces
-  nothing.
+- **The shutdown is announced at the early notice of Windows** (`PRESHUTDOWN`), before the
+  other services and the network stop, and without waiting for the main loop. There are at
+  most two attempts of about 2 seconds. Stopping only the service announces nothing.
 
 ### How the agent knows the state
 
@@ -188,6 +188,16 @@ Built on 2026-12-31.
   Windows missed a notice, the PC must not look asleep for ever, because that hides a
   stopped agent.
 - **Not a callback of Windows:** closing it while an event arrives blocked the process.
+
+Checked with the installed agent and the real Worker on 2026-12-31:
+
+| Case | Accepted by the cloud |
+|---|---|
+| Screen off | 7 s later |
+| Sleep | 1.3 s after it began. The report of the screen was sent at the same moment, and the newer state won |
+| Shut down with Fast Startup | 0.4 s after the notice |
+| Screen on again | 3 to 8 s later |
+| Restart, with the normal shutdown notice | A request arrived, but the network stopped 0.4 s later and the answer was lost. This is why the agent now uses the early notice |
 
 ### What leaves the PC
 

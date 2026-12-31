@@ -127,25 +127,23 @@ class Reporter:
         self._log_change(None)
 
     def announce(self) -> None:
-        """Tell the cloud now that the silence to come is expected. One attempt only.
+        """Tell the cloud now that the silence to come is expected, unless it knows.
 
         Called from other threads, so it must not use the store. If it fails and the PC is
         still running, the next cycle tries again.
         """
         state = self._power.state
         # An older state may still be on its way, so the last request must be the one accepted.
-        if self._told != (self._sent, state):
-            self._announce(state, _SHUTDOWN_TIMEOUT if state is State.SHUTDOWN else _TIMEOUT)
-
-    def shutdown(self) -> None:
-        """Windows is shutting down and told the service."""
-        self._announce(State.SHUTDOWN, _SHUTDOWN_TIMEOUT)
-
-    def _announce(self, state: State, timeout: float) -> None:
+        if self._told == (self._sent, state):
+            return
         try:
-            self._post([], [], timeout, state)
+            self._post([], [], _SHUTDOWN_TIMEOUT if state is State.SHUTDOWN else _TIMEOUT)
         except (CloudError, InvalidReportError, WrongClockError):
             _logger.warning("Cloud: %s could not be announced", state.value)
+        else:
+            if state is State.SHUTDOWN:
+                # The cloud keeps only the last state, so this is the only trace.
+                _logger.info("Cloud: shutdown announced")
 
     def _deliver(self, items: Sequence[_Item]) -> None:
         """Send all the items, except those that the cloud does not accept."""
@@ -211,13 +209,11 @@ class Reporter:
         alerts: Sequence[AlertGroup],
         events: Sequence[WindowsEvent],
         timeout: float,
-        state: State | None = None,
     ) -> None:
-        """Without `state`, the state now. Used by several threads."""
+        """Send with the state now. Used by several threads."""
         with self._lock:
             # Together: the cloud keeps the state with the newest time.
-            if state is None:
-                state = self._power.state
+            state = self._power.state
             time = self._clock() + self._clock_error
             self._sent += 1
             number = self._sent

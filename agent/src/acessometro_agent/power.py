@@ -50,6 +50,7 @@ class Power:
         self._lock = Lock()
         self._state = State.AWAKE
         self._since = clock()
+        self._ending = False
         # Set by who uses the state.
         self.announce: Callable[[], None] = lambda: None
         self.newest: Callable[[], str | None] = lambda: None
@@ -66,6 +67,13 @@ class Power:
         except EventParseError:
             return
         self._change(event.fields.get("NextSessionType"), event.created_at)
+
+    def shutting_down(self) -> None:
+        """Windows is shutting down or restarting. Nothing changes the state after this.
+
+        Returns only after the announcement: the network stops soon after.
+        """
+        self._change(None, self._clock(), ending=True)
 
     def suspended(self) -> None:
         """Windows is suspending: a shutdown with Fast Startup, or hibernation.
@@ -98,9 +106,10 @@ class Power:
         if event.created_at > since:
             self._change(event.fields.get("NextSessionType"), event.created_at)
 
-    def _change(self, session: str | None, at: datetime) -> None:
+    def _change(self, session: str | None, at: datetime, ending: bool = False) -> None:
         with self._lock:
-            state = next_state(self._state, session)
+            self._ending = self._ending or ending
+            state = State.SHUTDOWN if self._ending else next_state(self._state, session)
             if state is not self._state:
                 self._state, self._since = state, at
         if state in _SILENT:

@@ -46,7 +46,7 @@ def test_stops_soon_after_windows_asks(tmp_path: Path, monkeypatch: pytest.Monke
     monkeypatch.setenv("PROGRAMDATA", str(tmp_path))
     running = Event()
 
-    def serve(data: Path, stop: Event, shutdown: Event | None, power: Power | None) -> None:
+    def serve(data: Path, stop: Event, power: Power | None) -> None:
         assert data == folder
         running.set()
         assert stop.wait(10)
@@ -67,8 +67,8 @@ def test_stops_soon_after_windows_asks(tmp_path: Path, monkeypatch: pytest.Monke
     assert "INFO stopped" in log
 
 
-def failing(message: str) -> Callable[[Path, Event, Event | None, Power | None], None]:
-    def serve(data: Path, stop: Event, shutdown: Event | None, power: Power | None) -> None:
+def failing(message: str) -> Callable[[Path, Event, Power | None], None]:
+    def serve(data: Path, stop: Event, power: Power | None) -> None:
         raise ValueError(message)
 
     return serve
@@ -106,7 +106,7 @@ def test_windows_tells_the_service_that_it_suspends() -> None:
     told: list[State] = []
     agent._power.announce = lambda: told.append(agent._power.state)
     accepted = agent.GetAcceptedControls()
-    for control in ("STOP", "SHUTDOWN", "POWEREVENT"):
+    for control in ("STOP", "SHUTDOWN", "PRESHUTDOWN", "POWEREVENT"):
         assert accepted & getattr(win32service, f"SERVICE_ACCEPT_{control}")
 
     agent.SvcOtherEx(win32service.SERVICE_CONTROL_POWEREVENT, 10, None)  # battery
@@ -116,6 +116,30 @@ def test_windows_tells_the_service_that_it_suspends() -> None:
     assert told == [State.SHUTDOWN]
     assert not agent._stop.is_set()
     agent.SvcOtherEx(win32service.SERVICE_CONTROL_POWEREVENT, 18, None)
+    assert agent._power.state is State.AWAKE
+
+
+@pytest.mark.parametrize("early", [True, False])
+def test_a_shutdown_is_announced_before_the_loop_stops(early: bool) -> None:
+    servicemanager.Debugging(True)
+    agent = service.AgentService([service.SERVICE_NAME])
+    told: list[tuple[State, bool]] = []
+    agent._power.announce = lambda: told.append((agent._power.state, agent._stop.is_set()))
+    if early:
+        agent.SvcOtherEx(win32service.SERVICE_CONTROL_PRESHUTDOWN, 0, None)
+    else:
+        agent.SvcShutdown()
+    assert told == [(State.SHUTDOWN, False)]
+    assert agent._stop.is_set()
+
+
+def test_stopping_only_the_service_announces_nothing() -> None:
+    servicemanager.Debugging(True)
+    agent = service.AgentService([service.SERVICE_NAME])
+    told: list[State] = []
+    agent._power.announce = lambda: told.append(agent._power.state)
+    agent.SvcStop()
+    assert told == []
     assert agent._power.state is State.AWAKE
 
 
