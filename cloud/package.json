@@ -9,6 +9,8 @@
     "lint": "npm run types && eslint .",
     "typecheck": "npm run types && tsc --noEmit",
     "migrate:local": "wrangler d1 migrations apply acessometro --local --config ingest/wrangler.toml",
+    "migrate:remote": "wrangler d1 migrations apply acessometro --remote --config ingest/wrangler.toml",
+    "deploy:ingest": "wrangler deploy --config ingest/wrangler.toml",
     "register-device": "node scripts/register-device.mjs"
   },
   "devDependencies": {

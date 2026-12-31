@@ -180,7 +180,7 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
 - [x] Agent: reports with state every 5 min, alerts and relevant events; announces screen off, sleep and shutdown, but not a stopped service
   - [x] Reports, alerts, events and shutdown
   - [x] Screen off, sleep and shutdown with Fast Startup. Proven with the recorded sequences; on the real PC, with the first deploy
-- [ ] First deploy and end-to-end check
+- [ ] First deploy and end-to-end check. The Worker is deployed and checked. Left: the real PC
 - [ ] Silence alert: 10 min without contact while awake → Warning; 24 h without contact → notice. One week of trial before it sends anything
 - [ ] Agent: says on Telegram when the cloud does not answer for 30 min
 - [ ] NextDNS reading: security blocks only, in small pages because of the 10 ms CPU limit
@@ -193,7 +193,7 @@ Moved to Phase 3: sending the PC alerts to Telegram from the cloud, keeping dire
 
 ### Acceptance criteria
 
-- [ ] A request that is wrongly signed, replayed or outside the time window is rejected
+- [x] A request that is wrongly signed, replayed or outside the time window is rejected
 - [ ] Stopping the service while the PC is on triggers an alert within 15 min
 - [ ] Putting the PC to sleep normally triggers no alert
 - [ ] No secret appears in the Cloudflare logs

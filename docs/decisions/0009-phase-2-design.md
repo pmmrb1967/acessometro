@@ -246,6 +246,9 @@ controls the Windows user that deploys could turn off the silence alert.
   logged more easily than bodies.
 - Expected use is about 300 requests a day of 100,000. The use of D1 is measured
   in the trial week.
+- **First deploy on 2026-12-31.** With a temporary device, since deleted, the real Worker
+  accepted a valid report and refused the unsigned, unknown, repeated, changed, late,
+  badly formed and too large ones. Previews are off, so there is only one address.
 
 ## New dependencies
 
