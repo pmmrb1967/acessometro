@@ -7,9 +7,9 @@ addresses or any other text from an event.
 import json
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
-from enum import StrEnum
 
 from acessometro_agent.events import WindowsEvent
+from acessometro_agent.power import State
 from acessometro_agent.rules import AlertGroup, is_browser_check
 
 MAX_ITEMS = 50
@@ -50,11 +50,6 @@ LOGS = {
 }
 # 2 = at the PC, 7 = unlock, 10 = RDP, 11 = at the PC without network. Others have no route.
 _LOGON_ROUTES = {"2": "local", "7": "local", "10": "rdp", "11": "local"}
-
-
-class State(StrEnum):
-    AWAKE = "awake"
-    SHUTDOWN = "shutdown"
 
 
 def is_reported(event: WindowsEvent) -> bool:

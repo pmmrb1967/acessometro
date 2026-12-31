@@ -5,6 +5,7 @@ import logging
 import re
 import sqlite3
 import sys
+import threading
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -20,16 +21,18 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from acessometro_agent import runner
 from acessometro_agent.cloud import report, reporter
 from acessometro_agent.cloud.client import Cloud
-from acessometro_agent.cloud.report import State, is_reported, report_body
+from acessometro_agent.cloud.report import is_reported, report_body
 from acessometro_agent.cloud.reporter import Reporter
 from acessometro_agent.cloud.signing import new_identity
 from acessometro_agent.collectors.sources import SOURCES
 from acessometro_agent.config import Config
 from acessometro_agent.events import WindowsEvent, parse_event
+from acessometro_agent.power import Power, State
 from acessometro_agent.rules import AlertGroup, Level
 from acessometro_agent.store import Store
 
 FIXTURES = Path(__file__).parent / "fixtures"
+SLEEP = (FIXTURES / "power-566-sleep.xml").read_text(encoding="utf-8")
 SCHEMA = (Path(__file__).parents[2] / "cloud/ingest/report.ts").read_text(encoding="utf-8")
 SECURITY = "Microsoft-Windows-Security-Auditing"
 SESSIONS = "Microsoft-Windows-TerminalServices-LocalSessionManager"
@@ -60,11 +63,17 @@ def alert(number: int, count: int = 1) -> AlertGroup:
     )
 
 
+def change(session: int) -> str:
+    """Event 566, with the power session that begins."""
+    return SLEEP.replace('"NextSessionType">2<', f'"NextSessionType">{session}<')
+
+
 class FakeCloud:
     """Behaves like the ingest Worker: checks the signature and stores all or nothing."""
 
     def __init__(self) -> None:
         self.reports: list[dict[str, Any]] = []
+        self.times: list[str] = []
         self.requests = 0
         self.answer: Callable[[dict[str, Any]], httpx.Response | None] = lambda content: None
         self.clock_error: timedelta | None = None
@@ -88,6 +97,7 @@ class FakeCloud:
         if answer is not None:
             return answer
         self.reports.append(content)
+        self.times.append(time)
         return httpx.Response(200, json={"accepted": {}})
 
     def uids(self, kind: str) -> list[str]:
@@ -106,9 +116,15 @@ def cloud() -> FakeCloud:
 
 
 @pytest.fixture
-def agent(store: Store, cloud: FakeCloud) -> Reporter:
+def power() -> Power:
+    return Power(lambda: NOW)
+
+
+@pytest.fixture
+def agent(store: Store, cloud: FakeCloud, power: Power) -> Reporter:
     client = Cloud(IDENTITY.address, httpx.MockTransport(cloud))
-    made = Reporter(store, client, IDENTITY, "0.1.0")
+    made = Reporter(store, client, IDENTITY, "0.1.0", power, lambda: cloud.now)
+    power.announce = made.announce
     made.start(NOW)
     return made
 
@@ -138,7 +154,7 @@ def test_the_lists_are_the_same_as_in_the_cloud() -> None:
     assert set(report.EVENT_TYPES.values()) == listed("type")
     assert set(report.LOGS.values()) == listed("unreadable_logs")
     assert {"local", "rdp", "chrome_remote_desktop"} == listed("route")
-    assert {state.value for state in State} <= listed("state")
+    assert {state.value for state in State} == listed("state")
     assert {level.value for level in Level} == listed("level")
     assert f"MAX_ITEMS = {report.MAX_ITEMS};" in SCHEMA
 
@@ -274,10 +290,10 @@ def test_the_history_stays_on_the_pc(store: Store, cloud: FakeCloud) -> None:
     store.add_events([event(1)])
     store.save_group(alert(1))
     client = Cloud(IDENTITY.address, httpx.MockTransport(cloud))
-    Reporter(store, client, IDENTITY, "0.1.0").start(NOW)
+    Reporter(store, client, IDENTITY, "0.1.0", Power(), lambda: cloud.now).start(NOW)
     store.add_events([event(2)])
     # A restart must not skip what is waiting.
-    again = Reporter(store, client, IDENTITY, "0.1.0")
+    again = Reporter(store, client, IDENTITY, "0.1.0", Power(), lambda: cloud.now)
     again.start(NOW)
     cycles(again, cloud, 1)
     assert cloud.uids("events") == [event(2).event_uid]
@@ -420,11 +436,128 @@ def test_announces_the_shutdown_once_even_while_waiting(
     cycles(agent, cloud, 1)
     cloud.answer = lambda content: None
     store.add_events([event(1)])
-    agent.shutdown(NOW + CYCLE)
+    agent.shutdown()
     assert [(r["state"], r["events"]) for r in cloud.reports] == [("shutdown", [])]
     cloud.answer = offline
-    agent.shutdown(NOW + CYCLE)
+    agent.shutdown()
     assert "could not be announced" in caplog.text
+
+
+# Screen off, sleep and Fast Startup
+
+
+def reported(cloud: FakeCloud) -> list[str]:
+    return [content["state"] for content in cloud.reports]
+
+
+def test_the_screen_goes_in_the_next_cycle(agent: Reporter, cloud: FakeCloud, power: Power) -> None:
+    now = cycles(agent, cloud, 2)
+    power.changed(change(1))
+    now = cycles(agent, cloud, 32, now)
+    power.changed(change(0))
+    cycles(agent, cloud, 2, now)
+    assert reported(cloud) == ["awake", "screen_off", "screen_off", "awake"]
+
+
+def test_sleep_is_announced_without_waiting_for_the_cycle(
+    agent: Reporter, store: Store, cloud: FakeCloud, power: Power
+) -> None:
+    now = cycles(agent, cloud, 1)
+    store.add_events([event(1)])
+    # Windows tells from another thread, where the store cannot be used.
+    thread = threading.Thread(target=power.changed, args=[change(2)])
+    thread.start()
+    thread.join(5)
+    assert reported(cloud) == ["awake", "sleeping"]
+    # A short wake-up without the screen, and without network.
+    cloud.answer = offline
+    power.changed(change(1))
+    power.changed(change(2))
+    cycles(agent, cloud, 3, now)
+    assert cloud.requests == 2
+    # The regular report still says so.
+    cloud.answer = lambda content: None
+    cycles(agent, cloud, 1, NOW + reporter.EVERY)
+    assert reported(cloud) == ["awake", "sleeping", "sleeping"]
+
+
+def test_a_sleep_that_could_not_be_announced_goes_in_the_next_cycle(
+    agent: Reporter, cloud: FakeCloud, power: Power, caplog: pytest.LogCaptureFixture
+) -> None:
+    now = cycles(agent, cloud, 1)
+    cloud.answer = offline
+    power.changed(change(2))
+    assert "sleeping could not be announced" in caplog.text
+    cloud.answer = lambda content: None
+    cycles(agent, cloud, 1, now)
+    assert reported(cloud) == ["awake", "sleeping"]
+
+
+def test_announces_a_shutdown_with_fast_startup(
+    agent: Reporter, cloud: FakeCloud, power: Power
+) -> None:
+    now = cycles(agent, cloud, 1)
+    power.suspended()
+    power.changed(change(3))
+    assert reported(cloud) == ["awake", "shutdown"]
+    power.changed(change(1))
+    power.changed(change(0))
+    cycles(agent, cloud, 1, now)
+    assert reported(cloud) == ["awake", "shutdown", "awake"]
+
+
+def test_waking_up_does_not_wait_because_of_failures_while_sleeping(
+    agent: Reporter, cloud: FakeCloud, power: Power
+) -> None:
+    now = cycles(agent, cloud, 1)
+    power.changed(change(2))
+    cloud.answer = offline
+    now = cycles(agent, cloud, 200, now)
+    cloud.answer = lambda content: None
+    power.changed(change(0))
+    cycles(agent, cloud, 1, now)
+    assert reported(cloud) == ["awake", "sleeping", "awake"]
+
+
+def test_the_newest_state_has_the_newest_time_while_another_report_is_on_its_way(
+    agent: Reporter, cloud: FakeCloud, power: Power
+) -> None:
+    """The screen goes off and the PC sleeps 0.1 s later, as with Start > Sleep."""
+    now = cycles(agent, cloud, 1)
+    power.changed(change(1))
+
+    def slow(content: dict[str, Any]) -> None:
+        if content["state"] == "screen_off":
+            cloud.now += timedelta(milliseconds=100)
+            thread = threading.Thread(target=power.changed, args=[change(2)])
+            thread.start()
+            thread.join(5)
+            assert not thread.is_alive()
+
+    cloud.answer = slow
+    now = cycles(agent, cloud, 1, now)
+    # The older one arrived last, and the cloud ignores it because of its time.
+    assert reported(cloud) == ["awake", "sleeping", "screen_off"]
+    assert cloud.times[1] > cloud.times[2]
+    requests = cloud.requests
+    cycles(agent, cloud, 3, now)
+    assert cloud.requests == requests
+
+
+def test_sleeping_again_while_the_wake_up_is_still_on_its_way(
+    agent: Reporter, cloud: FakeCloud, power: Power
+) -> None:
+    now = cycles(agent, cloud, 1)
+    power.changed(change(2))
+    power.changed(change(0))
+
+    def slow(content: dict[str, Any]) -> None:
+        if content["state"] == "awake":
+            power.changed(change(2))
+
+    cloud.answer = slow
+    cycles(agent, cloud, 1, now)
+    assert reported(cloud) == ["awake", "sleeping", "sleeping", "awake"]
 
 
 class SilentLog:

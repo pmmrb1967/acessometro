@@ -15,6 +15,7 @@ from acessometro_agent.collectors import Collector, EventLog
 from acessometro_agent.config import Config, load_config
 from acessometro_agent.notifiers import Sender
 from acessometro_agent.notifiers.telegram import Telegram
+from acessometro_agent.power import Power
 from acessometro_agent.store import Store
 from acessometro_agent.summary import queue_summary
 
@@ -24,14 +25,17 @@ _PRUNE_EVERY = timedelta(days=1)
 _logger = logging.getLogger(__name__)
 
 
-def serve(data: Path, stop: Event, shutdown: Event | None = None) -> None:
+def serve(
+    data: Path, stop: Event, shutdown: Event | None = None, power: Power | None = None
+) -> None:
     """Run the agent on this PC with the files in `data`, until `stop` is set.
 
-    `shutdown` tells that it stops because Windows is shutting down.
+    `shutdown` tells that it stops because Windows is shutting down. The service tells
+    `power` when Windows suspends.
     """
     # Imported here so that the tests of the loop do not need Windows.
     from acessometro_agent.cloud.identity import FILE, load_identity
-    from acessometro_agent.collectors.windows_log import WindowsLog
+    from acessometro_agent.collectors.windows_log import PowerWatch, WindowsLog, newest_power_event
     from acessometro_agent.notifiers.credentials import CredentialsError, load
 
     config = load_config(data / "config.toml")
@@ -48,6 +52,7 @@ def serve(data: Path, stop: Event, shutdown: Event | None = None) -> None:
             else:
                 sender = Sender(store, Telegram(credentials.token), credentials.chat_id)
         reporter = None
+        watch = None
         try:
             identity = load_identity(data / FILE)
         except CredentialsError as error:
@@ -55,11 +60,19 @@ def serve(data: Path, stop: Event, shutdown: Event | None = None) -> None:
         else:
             if identity is not None:
                 cloud = Cloud(identity.address)
-                reporter = Reporter(store, cloud, identity, version("acessometro-agent"))
-        run(WindowsLog(), store, config, stop, sender, reporter)
+                power = power or Power()
+                reporter = Reporter(store, cloud, identity, version("acessometro-agent"), power)
+                power.announce = reporter.announce
+                power.newest = newest_power_event
+                watch = PowerWatch(power.changed)
+        try:
+            run(WindowsLog(), store, config, stop, sender, reporter)
+        finally:
+            if watch is not None:
+                watch.close()
         # Not when only the service stops: that silence must be noticed.
         if reporter is not None and shutdown is not None and shutdown.is_set():
-            reporter.shutdown(datetime.now(UTC))
+            reporter.shutdown()
 
 
 def run(

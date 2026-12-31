@@ -173,13 +173,13 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 
 Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-phase-2-design.md`.
 
-- [ ] Test on this PC whether Windows tells a service about Modern Standby in time to send a message. The result decides how the silence alert treats a PC with the screen off
+- [ ] Test on this PC whether Windows tells a service about Modern Standby in time to send a message. It does, so silence with the screen off also alerts. Left: one night plugged in, and removing the test
 - [x] `cloud/` project: TypeScript, tests, lint and the first D1 migration, all local. `domains_seen` and `audit_log` come with the tasks that use them
 - [x] `ingest` Worker: validates size, Ed25519 signature, clock (±5 min), single-use nonce and schema
 - [x] Agent: create and store the signing key, and register the PC. Proven on the local database; the real PC is registered with the first deploy
-- [ ] Agent: reports with state every 5 min, alerts and relevant events; announces screen off, sleep and shutdown, but not a stopped service
+- [x] Agent: reports with state every 5 min, alerts and relevant events; announces screen off, sleep and shutdown, but not a stopped service
   - [x] Reports, alerts, events and shutdown
-  - [ ] Screen off and sleep, after the standby test. Also check that a shutdown with Fast Startup reaches the service
+  - [x] Screen off, sleep and shutdown with Fast Startup. Proven with the recorded sequences; on the real PC, with the first deploy
 - [ ] First deploy and end-to-end check
 - [ ] Silence alert: 10 min without contact while awake → Warning; 24 h without contact → notice. One week of trial before it sends anything
 - [ ] Agent: says on Telegram when the cloud does not answer for 30 min
