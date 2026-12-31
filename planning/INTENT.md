@@ -61,6 +61,6 @@ The app must show this difference. It must never suggest that it monitors access
 
 - An attacker with administrator rights on the PC can stop the agent. The mitigation is the silence alert, not prevention.
 - Phase 1 has no silence alert yet. The daily summary acts as a sign of life.
-- The agent reads the Windows logs only. It does not watch the network ports of a PC, nor what happens inside containers.
+- The agent reads the Windows logs only. It does not watch the network ports of a PC, nor what happens inside containers or the Windows Subsystem for Linux (WSL).
 - NextDNS only sees domains. Direct connections by IP, or through a VPN, do not show up.
 - Third-party dependencies: Cloudflare, NextDNS and Telegram.
