@@ -198,6 +198,7 @@ Checked with the installed agent and the real Worker on 2026-12-31:
 | Shut down with Fast Startup | 0.4 s after the notice |
 | Screen on again | 3 to 8 s later |
 | Restart, with the normal shutdown notice | A request arrived, but the network stopped 0.4 s later and the answer was lost. This is why the agent now uses the early notice |
+| Restart, with the early notice | The answer arrived, and Windows stopped the network only afterwards |
 
 ### What leaves the PC
 
