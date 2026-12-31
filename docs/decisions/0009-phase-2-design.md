@@ -48,7 +48,8 @@ Each report carries the state of the PC:
   minutes, so the alert comes 10 to 15 minutes after the last contact. With a
   limit of 15 it could take 20, and fail the criterion.
 - **One alert per silence**, and a message when contact returns.
-- **24 hours without any contact** always gives a notice, whatever the state. The
+- **24 hours without any contact** always gives a notice, whatever the state, unless that
+  silence was already told. The
   longest period measured was well below that.
 - **The network failing at home also counts as silence.** The message says "no
   contact", never "the agent was stopped".
@@ -56,6 +57,10 @@ Each report carries the state of the PC:
   is for a PC that is always on.
 - **First a week of trial:** the cloud records the silence alerts it would send
   and does not send them. We compare them with the Windows log, then turn it on.
+
+Built on 2026-12-31, without sending. The cron of the `ingest` Worker writes each silence
+once in the table `silences`: the last contact, when it was noticed and when contact
+returned, all by the cloud's clock. A PC that never reported does not count.
 
 **Known limit:** if somebody stops the agent while the PC sleeps, the silence looks
 normal. It is noticed when the daily summary does not arrive, or after 24 hours.

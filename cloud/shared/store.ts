@@ -1,5 +1,7 @@
 /** Data access. Every value goes in as a parameter, never inside the SQL text. */
 
+import type { LastContact } from "./silence";
+
 export type Severity = "info" | "warning" | "critical";
 
 export interface DeviceEvent {
@@ -122,5 +124,40 @@ export function saveAlerts(
       alert.firstAt,
       alert.lastAt,
     ),
+  );
+}
+
+/** Devices that never reported are not here: there is no contact to lose. */
+export async function lastContacts(db: D1Database): Promise<(LastContact & { id: string })[]> {
+  const query = db.prepare(
+    `SELECT id, state, last_seen_at AS lastSeenAt FROM devices
+     WHERE state IS NOT NULL AND last_seen_at IS NOT NULL`,
+  );
+  return (await query.all<LastContact & { id: string }>()).results;
+}
+
+/** One row for each silence, and none if the device reported in the meantime. */
+export function addSilence(
+  db: D1Database,
+  deviceId: string,
+  since: string,
+  severity: Severity,
+  foundAt: string,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO silences (device_id, severity, state, since, found_at)
+       SELECT id, ?3, state, last_seen_at, ?4 FROM devices WHERE id = ?1 AND last_seen_at = ?2
+       ON CONFLICT (device_id, since) DO NOTHING`,
+    )
+    .bind(deviceId, since, severity, foundAt);
+}
+
+/** The silences of devices that are talking again. */
+export function endSilences(db: D1Database): D1PreparedStatement {
+  return db.prepare(
+    `UPDATE silences SET ended_at = devices.last_seen_at FROM devices
+     WHERE devices.id = silences.device_id AND silences.ended_at IS NULL
+       AND devices.last_seen_at > silences.since`,
   );
 }
