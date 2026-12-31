@@ -271,6 +271,13 @@ controls the Windows user that deploys could turn off the silence alert.
   that `INTENT.md` excludes, and may not fit in 10 ms. The task first checks
   whether NextDNS gives totals per domain. Only the main domain is stored
   (`example.com`), and it is deleted 90 days after it was last seen.
+  Built on 2026-12-31, and confirmed by the user before turning it on for real data:
+  - NextDNS does give totals per main domain and device, so no query is read one by one.
+  - Once a day, after 01:00 UTC, for the day before. The days before the first use are not
+    read.
+  - Stored: device, main domain, first and last day, and if it was new. No times, no counts.
+    Blocked queries are left out, because they never reached the domain.
+  - Each device has its own 14 days of learning. One that was away for 90 days starts again.
 - **The cloud sends its own short network summary**, only when there is something
   to say. The PC summary stays as it is. Phase 3 joins them.
 
@@ -296,6 +303,7 @@ table in each run.
 | Nonces | 15 minutes. After 10 a copied request is refused by its time |
 | Events and network blocks | 30 days |
 | Alerts, and silences that ended | 90 days |
+| Domains and network devices | 90 days after they were last seen |
 
 This is only the cloud. The PC has its own limits (0002).
 

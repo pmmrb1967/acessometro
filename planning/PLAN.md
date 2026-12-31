@@ -166,7 +166,7 @@ R3 always alerts, even when it is me. That is how I can tell my connections from
 | `devices` | id, name, kind, public_key, last_seen_at, state |
 | `events` | event_uid (unique), device_id, type, occurred_at, data_json |
 | `alerts` | id, device_id, rule, severity, status, count, first_at, last_at |
-| `domains_seen` | device_id, domain, first_seen_at, last_seen_at |
+| `domains_seen` | client_id, domain, first_day, last_day, is_new |
 | `audit_log` | id, at, actor, action, target, result |
 
 ### Tasks
@@ -191,7 +191,10 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
   - [x] Check with the test profile
   - [x] Turn it on for the real profile
 - [ ] New domains per device: 14 days of learning without alerts, then only in the summary
-- [x] Delete old data: nonces after 15 min, events and network blocks after 30 days, alerts and silences after 90 days. Domains, 90 days after last seen, come with their task
+  - [x] Daily reading and storage, tested with invented answers and deployed
+  - [ ] Check the first real reading, on 2027-01-01
+  - [ ] Show them in the network summary on Telegram, after the learning
+- [x] Delete old data: nonces after 15 min, events and network blocks after 30 days, alerts and silences after 90 days, domains 90 days after last seen
 
 A single cron every 5 min does everything. The free account allows only 5 cron triggers.
 
