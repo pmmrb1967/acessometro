@@ -106,6 +106,14 @@ def test_failures_are_told_apart(answer: httpx.Response | Exception, error: type
     with pytest.raises(error):
         telegram(server).send(42, "hello")
     assert len(server.requests) == 1
+    # Any answer from Telegram proves that there is network.
+    assert telegram(lambda request: _raise(answer)).answers() is (error is not UnreachableError)
+
+
+def _raise(answer: httpx.Response | Exception) -> httpx.Response:
+    if isinstance(answer, Exception):
+        raise answer
+    return answer
 
 
 @pytest.mark.parametrize(
