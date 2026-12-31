@@ -1,7 +1,7 @@
 # 0009 — Phase 2 design: cloud, silence and NextDNS
 
 **Status:** accepted on 2026-12-26. Being built since Phase 1 closed on 2026-12-30.
-The first task, the standby test, still needs one night with the PC plugged in.
+The first task, the standby test, ended on 2026-12-31.
 
 ## How a PC with Modern Standby sleeps
 
@@ -67,17 +67,20 @@ request at each notice from Windows.
 
 | Case | Result |
 |---|---|
-| Sleep, by hand and by itself | The request ended 0.9 to 1.6 s after sleep began, in time |
+| Sleep, by hand and by itself, on battery and plugged in | The request ended 0.9 to 4.8 s after sleep began, in time |
 | Sleep again seconds after a wake-up | No network, but the cloud already had `sleeping` |
 | Shut down with Fast Startup | The request ended 0.8 s after the notice, before Windows suspended |
 
-- **The cloud would have known in the 5 sleeps measured with event 566.** So silence with
+- **The cloud would have known in all 6 sleeps measured with event 566.** So silence with
   the screen off also alerts, and `INTENT.md` is met.
 - **The suspend notice does not help with sleep.** It came late or not at all.
 - **With Fast Startup, "Shut down" does not stop the services.** Windows suspends them,
   and gives only the suspend notice. This was measured once.
-- **Still to measure:** a night with the PC plugged in. A restart uses the normal shutdown
-  notice, which was not measured.
+- **The margin is small on battery**, where the network can be gone about 6 s after sleep
+  begins. An announcement that fails causes at most a false alarm, and the trial week of
+  the silence alert counts them.
+- **Not measured:** a restart, which uses the normal shutdown notice.
+- The temporary service was removed from the PC and its code was not kept.
 
 ## Reports from the PC
 
