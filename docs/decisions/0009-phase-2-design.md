@@ -286,6 +286,19 @@ controls the Windows user that deploys could turn off the silence alert.
   accepted a valid report and refused the unsigned, unknown, repeated, changed, late,
   badly formed and too large ones. Previews are off, so there is only one address.
 
+## Deleting old data
+
+Built on 2026-12-31. The same cron deletes, after the silence check, at most 500 rows of each
+table in each run.
+
+| Data | Kept for |
+|---|---|
+| Nonces | 15 minutes. After 10 a copied request is refused by its time |
+| Events and network blocks | 30 days |
+| Alerts, and silences that ended | 90 days |
+
+This is only the cloud. The PC has its own limits (0002).
+
 ## New dependencies
 
 Approved by the user on 2026-12-26.

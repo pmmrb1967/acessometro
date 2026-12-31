@@ -229,3 +229,26 @@ export function addBlocks(db: D1Database, blocks: readonly Block[]): D1PreparedS
     ),
   );
 }
+
+/** How long each kind of data is kept, and where. The names are fixed, never from outside. */
+const RETENTION = [
+  // A copied request is refused by its time after 10 minutes, so the nonce is no longer needed.
+  { table: "nonces", key: "device_id, nonce", time: "used_at", minutes: 15 },
+  { table: "events", key: "event_uid", time: "occurred_at", minutes: 30 * 24 * 60 },
+  { table: "network_blocks", key: "client_id, domain, day", time: "last_at", minutes: 30 * 24 * 60 },
+  { table: "alerts", key: "id", time: "last_at", minutes: 90 * 24 * 60 },
+  // One that lasts has no end, so it stays.
+  { table: "silences", key: "id", time: "ended_at", minutes: 90 * 24 * 60 },
+] as const;
+
+/** Deletes at most `limit` rows of each table, the oldest first. What is left waits. */
+export function deleteOldData(db: D1Database, now: Date, limit = 500): D1PreparedStatement[] {
+  return RETENTION.map(({ table, key, time, minutes }) =>
+    db
+      .prepare(
+        `DELETE FROM ${table} WHERE (${key}) IN
+           (SELECT ${key} FROM ${table} WHERE ${time} < ? ORDER BY ${time} LIMIT ?)`,
+      )
+      .bind(new Date(now.getTime() - minutes * 60_000).toISOString(), limit),
+  );
+}

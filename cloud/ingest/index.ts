@@ -1,3 +1,4 @@
+import { deleteOldData } from "../shared/store";
 import { createApp } from "./app";
 import { checkSilences } from "./check";
 import { readBlocks } from "./nextdns";
@@ -10,6 +11,7 @@ export default {
     const now = new Date();
     // First, so that nothing outside can delay or stop it.
     await checkSilences(env.DB, now);
+    await env.DB.batch(deleteOldData(env.DB, now));
     const { NEXTDNS_API_KEY: key, NEXTDNS_PROFILE: profile } = env;
     if (key && profile) await readBlocks(env.DB, { key, profile }, now);
   },
