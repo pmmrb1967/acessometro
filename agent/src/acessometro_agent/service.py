@@ -6,6 +6,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 from threading import Event
+from typing import Any
 
 import pywintypes
 import servicemanager
@@ -14,6 +15,7 @@ import win32serviceutil
 
 from acessometro_agent import strings
 from acessometro_agent.logs import describe, log_to_file
+from acessometro_agent.power import Power
 from acessometro_agent.runner import serve
 
 SERVICE_NAME = "Acessometro"
@@ -21,6 +23,8 @@ SERVICE_NAME = "Acessometro"
 _NOT_STARTED_BY_WINDOWS = 1063  # ERROR_FAILED_SERVICE_CONTROLLER_CONNECT
 # One request to Telegram may be under way.
 _STOP_WAIT_MS = 30_000
+_SUSPEND = 4  # PBT_APMSUSPEND
+_RESUME = 18  # PBT_APMRESUMEAUTOMATIC
 
 _logger = logging.getLogger(__name__)
 
@@ -38,6 +42,10 @@ class AgentService(win32serviceutil.ServiceFramework):  # type: ignore[misc]
         super().__init__(arguments)
         self._stop = Event()
         self._shutdown = Event()
+        self._power = Power()
+
+    def GetAcceptedControls(self) -> int:
+        return int(super().GetAcceptedControls()) | int(win32service.SERVICE_ACCEPT_POWEREVENT)
 
     # Windows calls these from another thread.
 
@@ -49,18 +57,29 @@ class AgentService(win32serviceutil.ServiceFramework):  # type: ignore[misc]
         self._shutdown.set()
         self.SvcStop()
 
+    def SvcOtherEx(self, control: int, event_type: int, data: Any) -> None:
+        # With Fast Startup, "Shut down" suspends the services and never calls SvcShutdown.
+        if control != win32service.SERVICE_CONTROL_POWEREVENT:
+            return
+        if event_type == _SUSPEND:
+            self._power.suspended()
+        elif event_type == _RESUME:
+            self._power.resumed()
+
     def SvcDoRun(self) -> None:
-        if not run_service(data_folder(), self._stop, self._shutdown):
+        if not run_service(data_folder(), self._stop, self._shutdown, self._power):
             # Ending without telling Windows is what makes it start the service again.
             os._exit(1)
 
 
-def run_service(data: Path, stop: Event, shutdown: Event | None = None) -> bool:
+def run_service(
+    data: Path, stop: Event, shutdown: Event | None = None, power: Power | None = None
+) -> bool:
     """Run until `stop` is set. Returns False if the agent failed."""
     try:
         log_to_file(data)
         _logger.info("started")
-        serve(data, stop, shutdown)
+        serve(data, stop, shutdown, power)
         _logger.info("stopped")
         return True
     except Exception as error:

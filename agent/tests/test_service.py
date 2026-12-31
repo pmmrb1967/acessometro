@@ -14,10 +14,12 @@ if sys.platform != "win32":
 
 import servicemanager
 import win32security
+import win32service
 
 from acessometro_agent import runner, service
 from acessometro_agent.notifiers import credentials
 from acessometro_agent.notifiers.telegram import Credentials
+from acessometro_agent.power import Power, State
 
 # The same as in real use, but owned by whoever runs the tests.
 TEST_ACCESS = f"D:P(A;;FA;;;OW)(A;;FR;;;{credentials.SERVICE_SID})"
@@ -44,7 +46,7 @@ def test_stops_soon_after_windows_asks(tmp_path: Path, monkeypatch: pytest.Monke
     monkeypatch.setenv("PROGRAMDATA", str(tmp_path))
     running = Event()
 
-    def serve(data: Path, stop: Event, shutdown: Event | None) -> None:
+    def serve(data: Path, stop: Event, shutdown: Event | None, power: Power | None) -> None:
         assert data == folder
         running.set()
         assert stop.wait(10)
@@ -65,8 +67,8 @@ def test_stops_soon_after_windows_asks(tmp_path: Path, monkeypatch: pytest.Monke
     assert "INFO stopped" in log
 
 
-def failing(message: str) -> Callable[[Path, Event, Event | None], None]:
-    def serve(data: Path, stop: Event, shutdown: Event | None) -> None:
+def failing(message: str) -> Callable[[Path, Event, Event | None, Power | None], None]:
+    def serve(data: Path, stop: Event, shutdown: Event | None, power: Power | None) -> None:
         raise ValueError(message)
 
     return serve
@@ -96,6 +98,25 @@ def test_a_failure_ends_the_process_so_that_windows_restarts_it(
     # The folder is missing. The service must not create it with open permissions.
     assert codes == [1]
     assert list(tmp_path.iterdir()) == []
+
+
+def test_windows_tells_the_service_that_it_suspends() -> None:
+    servicemanager.Debugging(True)
+    agent = service.AgentService([service.SERVICE_NAME])
+    told: list[State] = []
+    agent._power.announce = lambda: told.append(agent._power.state)
+    accepted = agent.GetAcceptedControls()
+    for control in ("STOP", "SHUTDOWN", "POWEREVENT"):
+        assert accepted & getattr(win32service, f"SERVICE_ACCEPT_{control}")
+
+    agent.SvcOtherEx(win32service.SERVICE_CONTROL_POWEREVENT, 10, None)  # battery
+    agent.SvcOtherEx(win32service.SERVICE_CONTROL_PARAMCHANGE, 4, None)
+    assert told == []
+    agent.SvcOtherEx(win32service.SERVICE_CONTROL_POWEREVENT, 4, None)
+    assert told == [State.SHUTDOWN]
+    assert not agent._stop.is_set()
+    agent.SvcOtherEx(win32service.SERVICE_CONTROL_POWEREVENT, 18, None)
+    assert agent._power.state is State.AWAKE
 
 
 def test_started_by_hand_explains_what_to_do(capsys: pytest.CaptureFixture[str]) -> None:

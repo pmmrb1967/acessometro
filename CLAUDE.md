@@ -33,6 +33,7 @@ acessometro/
 │   │   ├── notifiers/    Telegram
 │   │   ├── cloud/        Reports to the cloud: signing key, content and sending (Phase 2)
 │   │   ├── events.py     Event XML parser: pure function, no I/O
+│   │   ├── power.py      State of the PC: awake, screen off, sleeping, off
 │   │   ├── protected.py  Secrets on disk: DPAPI and file permissions
 │   │   ├── config.py     Limits read from a TOML file
 │   │   ├── store.py      Local SQLite: queue, bookmarks, history

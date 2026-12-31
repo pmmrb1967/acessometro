@@ -1,7 +1,7 @@
 # 0009 — Phase 2 design: cloud, silence and NextDNS
 
 **Status:** accepted on 2026-12-26. Being built since Phase 1 closed on 2026-12-30.
-One point is open: silence with the screen off, which depends on the first task.
+The first task, the standby test, still needs one night with the PC plugged in.
 
 ## How a PC with Modern Standby sleeps
 
@@ -17,8 +17,13 @@ Measured over 30 days on one PC.
 What this means:
 
 - **Event 506 says "screen off", not "asleep".** For hours after it the PC is on
-  and the agent works normally. No event in the log marks the start of real
-  sleep; `SleepEntered` in event 507 tells only afterwards.
+  and the agent works normally.
+- **Kernel-Power event 566 marks the start of real sleep.** `NextSessionType` says what
+  begins: 0 = screen on, 1 = screen off, 2 = sleep, 3 = off. It was there for all 110
+  sleeps of more than a minute, within 0.01 s. An earlier version of this document said
+  that no event did.
+- **Windows wakes up many times with the screen off**, for seconds or for up to half an
+  hour, and always went back to sleep. It may then have no network.
 - **While the PC sleeps the agent runs now and then, often without network.** A
   daily summary can arrive hours late. Microsoft documents that services may be
   slowed down to 1 s in every 30 s, or suspended
@@ -32,9 +37,9 @@ Each report carries the state of the PC:
 | State | Sent when | Silence means |
 |---|---|---|
 | `awake` | Every 5 minutes with the screen on | **Alert** |
-| `screen_off` | At event 506, then every 5 minutes | Depends on the test below |
-| `sleeping` | Just before real sleep, if Windows tells the service | Expected |
-| `shutdown` | Windows is shutting down | Expected |
+| `screen_off` | When the screen goes off, then every 5 minutes | **Alert** |
+| `sleeping` | At once when real sleep begins, and until the screen is on again | Expected |
+| `shutdown` | Windows is shutting down, or suspending with Fast Startup | Expected |
 
 - **Stopping the service is not a shutdown.** Today the code treats both the
   same way. Only a real shutdown may announce itself, or stopping the service
@@ -52,14 +57,27 @@ Each report carries the state of the PC:
 - **First a week of trial:** the cloud records the silence alerts it would send
   and does not send them. We compare them with the Windows log, then turn it on.
 
-**The test that comes first.** It is not proven that a service is told about
-Modern Standby in time to send a message. The first task measures it on this PC.
+**Known limit:** if somebody stops the agent while the PC sleeps, the silence looks
+normal. It is noticed when the daily summary does not arrive, or after 24 hours.
 
-- If it works, silence with the screen off also alerts, and `INTENT.md` is met.
-- If it does not, silence with the screen off cannot alert. Somebody who stopped
-  the agent then would be noticed only when the screen goes on again without
-  contact, or after 24 hours. That contradicts "silent while the PC is on" in
-  `INTENT.md`, so **the user decides** before we go on.
+### The standby test
+
+A temporary service measured it on this PC on 2026-12-30 and 2026-12-31. It sent a
+request at each notice from Windows.
+
+| Case | Result |
+|---|---|
+| Sleep, by hand and by itself | The request ended 0.9 to 1.6 s after sleep began, in time |
+| Sleep again seconds after a wake-up | No network, but the cloud already had `sleeping` |
+| Shut down with Fast Startup | The request ended 0.8 s after the notice, before Windows suspended |
+
+- **The cloud would have known in the 5 sleeps measured with event 566.** So silence with
+  the screen off also alerts, and `INTENT.md` is met.
+- **The suspend notice does not help with sleep.** It came late or not at all.
+- **With Fast Startup, "Shut down" does not stop the services.** Windows suspends them,
+  and gives only the suspend notice. This was measured once.
+- **Still to measure:** a night with the PC plugged in. A restart uses the normal shutdown
+  notice, which was not measured.
 
 ## Reports from the PC
 
@@ -135,7 +153,7 @@ agent must produce the same signature.
 
 ### When the agent reports
 
-Built on 2026-12-30, without the screen and sleep states.
+Built on 2026-12-30.
 
 - **Every 5 minutes, or in the next cycle (10 s) if there is an alert.** Events wait
   for the regular report. Telegram always goes first in each cycle.
@@ -152,9 +170,21 @@ Built on 2026-12-30, without the screen and sleep states.
 - **The shutdown is one attempt of about 2 seconds.** Stopping only the service announces
   nothing.
 
-**Not proven yet:** with Fast Startup, Windows may suspend services at shutdown instead
-of telling them. If so, a normal shutdown would look like silence. It is checked together
-with the sleep states.
+### How the agent knows the state
+
+Built on 2026-12-31.
+
+- **Its own thread waits for event 566** and sends `sleeping` or `shutdown` at once, without
+  alerts or events. Screen on and off go in the next cycle (10 s).
+- **The suspend notice also means `shutdown`**, unless the PC was already sleeping, as when
+  it goes from sleep to hibernation.
+- **Only the screen going on ends `sleeping`.** Otherwise a wake-up of 5 seconds without
+  network at the end would cause a false alarm.
+- **If the announcement fails**, the next cycle tries again, if the PC is still running.
+- **While it is not `awake`, the agent also reads the last event 566 in each cycle.** If
+  Windows missed a notice, the PC must not look asleep for ever, because that hides a
+  stopped agent.
+- **Not a callback of Windows:** closing it while an event arrives blocked the process.
 
 ### What leaves the PC
 
