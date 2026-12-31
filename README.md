@@ -15,13 +15,14 @@ and sends a message.
 
 ## Status
 
-In development. **Only the Windows agent works today.** The cloud part
-has just been started and does nothing yet.
+In development. **Only the Windows agent sends alerts today.** The cloud part
+receives its reports and notices when a PC goes silent, but does not say so yet.
 
 | Part | State |
 |---|---|
 | Windows agent with Telegram alerts | Works, in use on one PC |
-| Alert when a PC goes silent, NextDNS reading | Planned |
+| Alert when a PC goes silent | On trial: written down, not sent |
+| NextDNS reading | Being built |
 | Dashboard, as an installable web app | Planned |
 | Blocking domains, emergency actions on the PC | Planned |
 
