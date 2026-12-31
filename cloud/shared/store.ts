@@ -1,5 +1,6 @@
 /** Data access. Every value goes in as a parameter, never inside the SQL text. */
 
+import type { Block } from "./blocks";
 import type { LastContact } from "./silence";
 
 export type Severity = "info" | "warning" | "critical";
@@ -159,5 +160,72 @@ export function endSilences(db: D1Database): D1PreparedStatement {
     `UPDATE silences SET ended_at = devices.last_seen_at FROM devices
      WHERE devices.id = silences.device_id AND silences.ended_at IS NULL
        AND devices.last_seen_at > silences.since`,
+  );
+}
+
+export interface Reading {
+  /** Everything before this time was read. */
+  position: string;
+  /** Only in the middle of a reading with several pages: its limits and the next page. */
+  next: { since: string; until: string; cursor: string } | null;
+}
+
+export async function readingOf(db: D1Database, source: string): Promise<Reading | null> {
+  const row = await db
+    .prepare("SELECT position, since, until, cursor FROM readings WHERE source = ?")
+    .bind(source)
+    .first<{ position: string; since: string | null; until: string | null; cursor: string | null }>();
+  if (!row) return null;
+  const { position, since, until, cursor } = row;
+  const more = since !== null && until !== null && cursor !== null;
+  return { position, next: more ? { since, until, cursor } : null };
+}
+
+/** `okAt` is empty if the reading did not work. */
+export function saveReading(
+  db: D1Database,
+  source: string,
+  { position, next }: Reading,
+  okAt: string | null,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO readings (source, position, since, until, cursor, ok_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (source) DO UPDATE SET position = excluded.position, since = excluded.since,
+         until = excluded.until, cursor = excluded.cursor,
+         ok_at = coalesce(excluded.ok_at, ok_at), error = NULL`,
+    )
+    .bind(source, position, next?.since ?? null, next?.until ?? null, next?.cursor ?? null, okAt);
+}
+
+export function saveReadingError(db: D1Database, source: string, error: string): D1PreparedStatement {
+  return db.prepare("UPDATE readings SET error = ? WHERE source = ?").bind(error, source);
+}
+
+/** Adds to what is stored: run it in one `db.batch()` with the position of the reading. */
+export function addBlocks(db: D1Database, blocks: readonly Block[]): D1PreparedStatement[] {
+  const add = db.prepare(
+    `INSERT INTO network_blocks
+       (client_id, client_name, domain, day, reasons, count, first_at, last_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (client_id, domain, day) DO UPDATE
+     SET client_name = excluded.client_name, count = count + excluded.count,
+       first_at = min(first_at, excluded.first_at), last_at = max(last_at, excluded.last_at),
+       reasons = (SELECT json_group_array(value) FROM (
+         SELECT value FROM json_each(network_blocks.reasons)
+         UNION SELECT value FROM json_each(excluded.reasons)))`,
+  );
+  return blocks.map((block) =>
+    add.bind(
+      block.clientId,
+      block.clientName,
+      block.domain,
+      block.day,
+      JSON.stringify(block.reasons),
+      block.count,
+      block.firstAt,
+      block.lastAt,
+    ),
   );
 }

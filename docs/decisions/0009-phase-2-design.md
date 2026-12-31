@@ -253,6 +253,17 @@ controls the Windows user that deploys could turn off the silence alert.
 - The profile ID is stored as a secret too.
 - **Security blocks:** read in small pages with a saved position, using the
   reasons in 0001. An unknown reason is shown, never dropped.
+  Built on 2026-12-31:
+  - Every 5 minutes, after the silence check, up to 3 pages of 100 blocks. It asks only for
+    blocks, so normal browsing is never read. The rest waits for the next run.
+  - It starts when the key is there. The history from before is not read.
+  - Stored: device, full blocked domain, reasons, count, first and last time, in one row for
+    each device, domain and day. Not stored: IP addresses, ads, trackers and own lists. The
+    full domain is needed to understand the block, and to act on it in Phase 4.
+  - The blocks and the position are stored together, so nothing is lost or counted twice.
+  - The last 2 minutes wait, because entries may still be on their way to the log.
+  - **The key can also change the account**, and the documentation has no read-only keys. The
+    code only reads.
 - **New domains need care.** Reading every query is close to the browsing history
   that `INTENT.md` excludes, and may not fit in 10 ms. The task first checks
   whether NextDNS gives totals per domain. Only the main domain is stored
