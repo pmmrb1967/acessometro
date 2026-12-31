@@ -72,6 +72,13 @@ def test_shut_down_with_fast_startup(power: Power, told: list[State]) -> None:
     assert states(power, 1, 0) == [SCREEN_OFF, AWAKE]
 
 
+def test_nothing_changes_the_state_after_a_shutdown_begins(power: Power, told: list[State]) -> None:
+    power.changed(change(2))
+    power.shutting_down()
+    assert told == [SLEEPING, SHUTDOWN]
+    assert states(power, 1, 0) == [SHUTDOWN, SHUTDOWN]
+
+
 def test_the_screen_is_not_announced(power: Power, told: list[State]) -> None:
     assert states(power, 1, 0, 1, 0) == [SCREEN_OFF, AWAKE, SCREEN_OFF, AWAKE]
     assert told == []

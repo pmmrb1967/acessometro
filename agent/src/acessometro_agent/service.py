@@ -41,11 +41,13 @@ class AgentService(win32serviceutil.ServiceFramework):  # type: ignore[misc]
     def __init__(self, arguments: Sequence[str]) -> None:
         super().__init__(arguments)
         self._stop = Event()
-        self._shutdown = Event()
         self._power = Power()
 
     def GetAcceptedControls(self) -> int:
-        return int(super().GetAcceptedControls()) | int(win32service.SERVICE_ACCEPT_POWEREVENT)
+        accepted = int(super().GetAcceptedControls())
+        # At the normal notice of a shutdown the network is already stopping. This one is earlier.
+        accepted |= int(win32service.SERVICE_ACCEPT_PRESHUTDOWN)
+        return accepted | int(win32service.SERVICE_ACCEPT_POWEREVENT)
 
     # Windows calls these from another thread.
 
@@ -54,10 +56,14 @@ class AgentService(win32serviceutil.ServiceFramework):  # type: ignore[misc]
         self._stop.set()
 
     def SvcShutdown(self) -> None:
-        self._shutdown.set()
+        self.ReportServiceStatus(win32service.SERVICE_STOP_PENDING, _STOP_WAIT_MS)
+        # Here, because the main loop may be busy with a request to Telegram.
+        self._power.shutting_down()
         self.SvcStop()
 
     def SvcOtherEx(self, control: int, event_type: int, data: Any) -> None:
+        if control == win32service.SERVICE_CONTROL_PRESHUTDOWN:
+            self.SvcShutdown()
         # With Fast Startup, "Shut down" suspends the services and never calls SvcShutdown.
         if control != win32service.SERVICE_CONTROL_POWEREVENT:
             return
@@ -67,19 +73,17 @@ class AgentService(win32serviceutil.ServiceFramework):  # type: ignore[misc]
             self._power.resumed()
 
     def SvcDoRun(self) -> None:
-        if not run_service(data_folder(), self._stop, self._shutdown, self._power):
+        if not run_service(data_folder(), self._stop, self._power):
             # Ending without telling Windows is what makes it start the service again.
             os._exit(1)
 
 
-def run_service(
-    data: Path, stop: Event, shutdown: Event | None = None, power: Power | None = None
-) -> bool:
+def run_service(data: Path, stop: Event, power: Power | None = None) -> bool:
     """Run until `stop` is set. Returns False if the agent failed."""
     try:
         log_to_file(data)
         _logger.info("started")
-        serve(data, stop, shutdown, power)
+        serve(data, stop, power)
         _logger.info("stopped")
         return True
     except Exception as error:

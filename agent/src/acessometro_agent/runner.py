@@ -15,7 +15,7 @@ from acessometro_agent.collectors import Collector, EventLog
 from acessometro_agent.config import Config, load_config
 from acessometro_agent.notifiers import Sender
 from acessometro_agent.notifiers.telegram import Telegram
-from acessometro_agent.power import Power
+from acessometro_agent.power import Power, State
 from acessometro_agent.store import Store
 from acessometro_agent.summary import queue_summary
 
@@ -25,13 +25,10 @@ _PRUNE_EVERY = timedelta(days=1)
 _logger = logging.getLogger(__name__)
 
 
-def serve(
-    data: Path, stop: Event, shutdown: Event | None = None, power: Power | None = None
-) -> None:
+def serve(data: Path, stop: Event, power: Power | None = None) -> None:
     """Run the agent on this PC with the files in `data`, until `stop` is set.
 
-    `shutdown` tells that it stops because Windows is shutting down. The service tells
-    `power` when Windows suspends.
+    The service tells `power` when Windows suspends or shuts down.
     """
     # Imported here so that the tests of the loop do not need Windows.
     from acessometro_agent.cloud.identity import FILE, load_identity
@@ -70,9 +67,10 @@ def serve(
         finally:
             if watch is not None:
                 watch.close()
-        # Not when only the service stops: that silence must be noticed.
-        if reporter is not None and shutdown is not None and shutdown.is_set():
-            reporter.shutdown()
+        # Again, if the first attempt failed. Not when only the service stops: that silence
+        # must be noticed.
+        if reporter is not None and power is not None and power.state is State.SHUTDOWN:
+            reporter.announce()
 
 
 def run(
