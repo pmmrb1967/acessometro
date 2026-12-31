@@ -186,9 +186,12 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
   - [ ] Trial week from 2026-12-31: compare what was written with the Windows log
   - [ ] Send it on Telegram, and say when contact returns
 - [x] Agent: says on Telegram when the cloud does not answer for 30 min
-- [ ] NextDNS reading: security blocks only, in small pages because of the 10 ms CPU limit. Built and tested with invented answers. Left: the test profile, then the real one
+- [ ] NextDNS reading: security blocks only, in small pages because of the 10 ms CPU limit.
+  - [x] Reading and storage, tested with invented answers and deployed. Off until the key is set
+  - [ ] Check with the test profile
+  - [ ] Turn it on for the real profile
 - [ ] New domains per device: 14 days of learning without alerts, then only in the summary
-- [ ] Delete old data: nonces after 15 min, events after 30 days, alerts after 90 days, domains 90 days after last seen
+- [ ] Delete old data: nonces after 15 min, events and network blocks after 30 days, alerts after 90 days, domains 90 days after last seen
 
 A single cron every 5 min does everything. The free account allows only 5 cron triggers.
 
