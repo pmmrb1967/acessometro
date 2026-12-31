@@ -182,6 +182,9 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
   - [x] Screen off, sleep and shutdown with Fast Startup. Proven with the recorded sequences; on the real PC, with the first deploy
 - [x] First deploy and end-to-end check, with the real PC: screen off, sleep, shut down and restart
 - [ ] Silence alert: 10 min without contact while awake → Warning; 24 h without contact → notice. One week of trial before it sends anything
+  - [x] Notice each silence and write it down, without sending
+  - [ ] Trial week from 2026-12-31: compare what was written with the Windows log
+  - [ ] Send it on Telegram, and say when contact returns
 - [ ] Agent: says on Telegram when the cloud does not answer for 30 min
 - [ ] NextDNS reading: security blocks only, in small pages because of the 10 ms CPU limit
 - [ ] New domains per device: 14 days of learning without alerts, then only in the summary

@@ -17,3 +17,7 @@ binding = "DB"
 database_name = "acessometro"
 database_id = "d8ea5725-5ed4-4bf6-95d8-3799586f696f" # created with --jurisdiction eu
 migrations_dir = "../migrations"
+
+# One for everything: the free plan has only 5.
+[triggers]
+crons = ["*/5 * * * *"]
