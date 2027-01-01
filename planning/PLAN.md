@@ -192,7 +192,7 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
   - [x] Turn it on for the real profile
 - [ ] New domains per device: 14 days of learning without alerts, then only in the summary
   - [x] Daily reading and storage, tested with invented answers and deployed
-  - [ ] Check the first real reading, on 2027-01-01
+  - [x] Check the first real reading, on 2027-01-01
   - [ ] Show them in the network summary on Telegram, after the learning
 - [x] Delete old data: nonces after 15 min, events and network blocks after 30 days, alerts and silences after 90 days, domains 90 days after last seen
 
