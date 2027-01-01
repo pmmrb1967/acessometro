@@ -311,7 +311,7 @@ controls the Windows user that deploys could turn off the silence alert.
 ## Deleting old data
 
 Built on 2026-12-31. The same cron deletes, after the silence check, at most 500 rows of each
-table in each run.
+table in each run. Since 2027-01-01 that is every 10 minutes, so a row can stay a little longer.
 
 | Data | Kept for |
 |---|---|
@@ -332,7 +332,10 @@ Measured on the real Worker on 2027-01-01.
 - **Requests:** 288 runs of the cron, and a report at least every 5 minutes while the PC is on.
   Below 1% of 100,000.
 - **CPU:** 3 to 7 ms for a report, and 12, 5, 9 and 9 ms for four runs of the cron. The free
-  plan gives 10 ms and only tolerates going over it now and then.
+  plan gives 10 ms and only tolerates going over it now and then. So the silence check and
+  Telegram run every 5 minutes, and the rest takes turns, each part every 10 minutes: the
+  security blocks in one run, the domains and the deletion of old data in the next.
+  After this, six runs used 2 to 7 ms.
 
 ## New dependencies
 
