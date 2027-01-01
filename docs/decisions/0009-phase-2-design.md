@@ -332,7 +332,9 @@ Measured on the real Worker on 2027-01-01.
 - **Requests:** 288 runs of the cron, and a report at least every 5 minutes while the PC is on.
   Below 1% of 100,000.
 - **CPU:** 3 to 7 ms for a report, and 12, 5, 9 and 9 ms for four runs of the cron. The free
-  plan gives 10 ms and only tolerates going over it now and then.
+  plan gives 10 ms and only tolerates going over it now and then. So the silence check and
+  Telegram run every 5 minutes, and the rest takes turns, each part every 10 minutes: the
+  security blocks in one run, the domains and the deletion of old data in the next.
 
 ## New dependencies
 

@@ -101,6 +101,11 @@ it("a copied request is refused before and after its nonce is deleted", async ()
 it("runs on the schedule", async () => {
   await add("events", 0);
   await db.prepare("UPDATE events SET occurred_at = '2020-01-01T00:00:00.000Z'").run();
-  await worker.scheduled(createScheduledController(), env);
+  const run = (time: string) =>
+    worker.scheduled(createScheduledController({ scheduledTime: Date.parse(time) }), env);
+  // It takes turns with the reading of the blocks.
+  await run("2026-01-10T03:00:00.000Z");
+  expect(await count("events")).toBe(1);
+  await run("2026-01-10T03:05:00.000Z");
   expect(await count("events")).toBe(0);
 });
