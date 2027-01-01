@@ -322,6 +322,18 @@ table in each run.
 
 This is only the cloud. The PC has its own limits (0002).
 
+## Logs and usage
+
+Measured on the real Worker on 2027-01-01.
+
+- **Logs:** nothing is stored, and the code writes nothing. The live view of the account shows
+  the headers of each request, with the signature, but no secret and no content.
+- **Daily use of D1:** 55,000 rows read and 2,000 written, 1% and 2% of the free limits.
+- **Requests:** 288 runs of the cron, and a report at least every 5 minutes while the PC is on.
+  Below 1% of 100,000.
+- **CPU:** 3 to 7 ms for a report, and 12, 5, 9 and 9 ms for four runs of the cron. The free
+  plan gives 10 ms and only tolerates going over it now and then.
+
 ## New dependencies
 
 Approved by the user on 2026-12-26.

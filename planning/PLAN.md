@@ -197,6 +197,7 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
   - [x] Network summary on Telegram, at most once a day and only with counts. Off until the token is set
   - [ ] See how many are new each day before the learning ends, on 2027-01-14
 - [x] Delete old data: nonces after 15 min, events and network blocks after 30 days, alerts and silences after 90 days, domains 90 days after last seen
+- [ ] Spread the work of the cron, which used 5 to 12 ms of CPU in each run. The free plan gives 10
 
 A single cron every 5 min does everything. The free account allows only 5 cron triggers.
 
@@ -207,8 +208,8 @@ Moved to Phase 3: sending the PC alerts to Telegram from the cloud, keeping dire
 - [x] A request that is wrongly signed, replayed or outside the time window is rejected
 - [ ] Stopping the service while the PC is on triggers an alert within 15 min
 - [ ] Putting the PC to sleep normally triggers no alert
-- [ ] No secret appears in the Cloudflare logs
-- [ ] Daily usage stays below 20% of the free limits
+- [ ] No secret appears in the Cloudflare logs. Checked on 2027-01-01 without the Telegram token; check again when it is set
+- [x] Daily usage stays below 20% of the free limits
 
 ---
 
