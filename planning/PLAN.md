@@ -184,7 +184,8 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
 - [ ] Silence alert: 10 min without contact while awake → Warning; 24 h without contact → notice. One week of trial before it sends anything
   - [x] Notice each silence and write it down, without sending
   - [ ] Trial week from 2026-12-31: compare what was written with the Windows log
-  - [ ] Send it on Telegram, and say when contact returns
+  - [x] Messages on Telegram, also when contact returns, tested with an invented Telegram and deployed. Off until the token is set
+  - [ ] After the trial, turn them on and check them on the real PC
 - [x] Agent: says on Telegram when the cloud does not answer for 30 min
 - [x] NextDNS reading: security blocks only, in small pages because of the 10 ms CPU limit.
   - [x] Reading and storage, tested with invented answers and deployed. Off until the key is set
@@ -193,7 +194,8 @@ Agreed on 2026-12-26, in this order. The reasons are in `docs/decisions/0009-pha
 - [ ] New domains per device: 14 days of learning without alerts, then only in the summary
   - [x] Daily reading and storage, tested with invented answers and deployed
   - [x] Check the first real reading, on 2027-01-01
-  - [ ] Show them in the network summary on Telegram, after the learning
+  - [x] Network summary on Telegram, at most once a day and only with counts. Off until the token is set
+  - [ ] See how many are new each day before the learning ends, on 2027-01-14
 - [x] Delete old data: nonces after 15 min, events and network blocks after 30 days, alerts and silences after 90 days, domains 90 days after last seen
 
 A single cron every 5 min does everything. The free account allows only 5 cron triggers.

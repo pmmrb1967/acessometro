@@ -241,6 +241,7 @@ const RETENTION = [
   // A device that comes back later is learned again.
   { table: "network_clients", key: "client_id", time: "last_day", minutes: 90 * 24 * 60 },
   { table: "alerts", key: "id", time: "last_at", minutes: 90 * 24 * 60 },
+  { table: "messages", key: "id", time: "created_at", minutes: 90 * 24 * 60 },
   // One that lasts has no end, so it stays.
   { table: "silences", key: "id", time: "ended_at", minutes: 90 * 24 * 60 },
 ] as const;
@@ -324,4 +325,41 @@ export function saveClientPage(db: D1Database, id: string, cursor: string | null
 /** Read this device again from the first page. */
 export function restartClient(db: D1Database, id: string): D1PreparedStatement {
   return db.prepare("UPDATE network_clients SET cursor = NULL WHERE client_id = ?").bind(id);
+}
+
+/** The first day of each kind that is not completely read. Empty if it was never read. */
+export async function readUntil(db: D1Database): Promise<{ blocks: string; domains: string }> {
+  const row = await db
+    .prepare(
+      `SELECT
+         (SELECT date(position) FROM readings WHERE source = 'nextdns') AS blocks,
+         (SELECT min(date(position), coalesce((SELECT date(min(since)) FROM network_clients), date(position)))
+          FROM readings WHERE source = 'nextdns-domains') AS domains`,
+    )
+    .first<{ blocks: string | null; domains: string | null }>();
+  return { blocks: row?.blocks ?? "", domains: row?.domains ?? "" };
+}
+
+/** Of these days, without the last one. The same domain in two devices counts twice. */
+export async function blocksBetween(
+  db: D1Database,
+  from: string,
+  to: string,
+): Promise<{ domains: number; times: number }> {
+  const row = await db
+    .prepare(
+      `SELECT count(*) AS domains, coalesce(sum(times), 0) AS times FROM
+         (SELECT sum(count) AS times FROM network_blocks WHERE day >= ? AND day < ?
+          GROUP BY client_id, domain)`,
+    )
+    .bind(from, to)
+    .first<{ domains: number; times: number }>();
+  return row ?? { domains: 0, times: 0 };
+}
+
+export async function newDomainsBetween(db: D1Database, from: string, to: string): Promise<number> {
+  const query = db.prepare(
+    "SELECT count(*) AS n FROM domains_seen WHERE is_new = 1 AND first_day >= ? AND first_day < ?",
+  );
+  return (await query.bind(from, to).first<number>("n")) ?? 0;
 }

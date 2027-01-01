@@ -228,6 +228,17 @@ Phase 3.** `PLAN.md` had it in Phase 2.
 
 The cloud uses the same bot, with the token stored by `wrangler secret put`.
 
+Built on 2027-01-01, and off until the secrets `TELEGRAM_TOKEN` and `TELEGRAM_CHAT` exist:
+
+- **Each message is stored with its cause**, in the table `messages`, and waits there until
+  Telegram accepts it. The next run tries again, in order. If Telegram accepts one and the
+  answer is lost, it arrives twice, which is better than never.
+- **Silence:** one message when it is noticed and one when contact returns. Silences from
+  before the messages were on are never told.
+- **Network summary:** after 09:00 in Lisbon, about the days before. Only counts, never names.
+  Nothing is sent when there is nothing to say. If NextDNS could not be read until the end it
+  says so, and what is read late goes in the next summary.
+
 ## Who watches the cloud
 
 Wrangler keeps a login that can change or delete the cloud side. Someone who
@@ -306,7 +317,7 @@ table in each run.
 |---|---|
 | Nonces | 15 minutes. After 10 a copied request is refused by its time |
 | Events and network blocks | 30 days |
-| Alerts, and silences that ended | 90 days |
+| Alerts, messages, and silences that ended | 90 days |
 | Domains and network devices | 90 days after they were last seen |
 
 This is only the cloud. The PC has its own limits (0002).
