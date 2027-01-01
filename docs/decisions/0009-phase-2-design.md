@@ -278,6 +278,10 @@ controls the Windows user that deploys could turn off the silence alert.
   - Stored: device, main domain, first and last day, and if it was new. No times, no counts.
     Blocked queries are left out, because they never reached the domain.
   - Each device has its own 14 days of learning. One that was away for 90 days starts again.
+  - The first real reading, on 2027-01-01, worked. For NextDNS the main domain of a shared
+    service is one level longer, such as `name.workers.dev` or `name.googleapis.com`. This
+    tells apart the sites of different owners, but may add noise from large companies. To be
+    looked at before the learning ends.
 - **The cloud sends its own short network summary**, only when there is something
   to say. The PC summary stays as it is. Phase 3 joins them.
 
