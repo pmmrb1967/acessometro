@@ -41,6 +41,31 @@ prefers not to give a card if there is another safe way.
   not Workers, so it must be tested there first. If no maintained library works,
   go back to the user, and do not write the cryptography ourselves.
 
+## Test of the library
+
+Done on 2027-01-02, before Phase 3, with `@simplewebauthn/server` 14.2.1 in a temporary folder.
+It ran in the local copy of the Workers runtime, without the Node compatibility flag, and with
+passkeys made by the simulated authenticator of a real browser. Nothing was deployed.
+
+| Case | Result |
+|---|---|
+| Registration and 20 logins or more, with EdDSA, ES256 and RS256 keys | Accepted |
+| Wrong address, wrong site, wrong or old challenge, changed signature | Refused |
+| Counter that does not advance, login without fingerprint or PIN, malformed answer | Refused |
+| Time of the check | About 2 ms more than an empty request, measured on the PC |
+| Size | 131 KB compressed, and 25 packages without known vulnerabilities |
+
+**It can be used.** What to keep in mind:
+
+- The project names Workers as compatible but actively supports only Node and Deno. Our tests
+  must run in the Workers runtime, and again at each update.
+- One person maintains it, and fixes come only in the newest version. It had three advisories
+  in 2026, all about attestation certificates. We do not ask for attestation, and should refuse
+  any format other than `none`.
+- It does not store or expire the challenges. That part is ours: each one works once and for a
+  short time.
+- Still to be tested: a real phone and PC, and the CPU time on the real Worker.
+
 ## Consequences
 
 - The login becomes our code, and the most sensitive part of it. It needs a

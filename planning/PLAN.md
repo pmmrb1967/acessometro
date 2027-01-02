@@ -267,7 +267,7 @@ Overall status: **green** with no unhandled alerts, **yellow** with warnings, **
 
 ### Tasks
 
-- [ ] Test a maintained passkey library on Workers. If none works, decide again about Access
+- [x] Test a maintained passkey library on Workers. Done ahead of the phase, on 2027-01-02, at my request: `@simplewebauthn/server` works. The result is in 0010
 - [ ] `app` Worker with passkey login: at least two devices, one-time code for the first one and for recovery, sessions validated on every request, Telegram message when a device is added
 - [ ] Security review of the login before the first real use
 - [ ] Protection against forged requests (CSRF) and a strict content security policy (CSP)
