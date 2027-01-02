@@ -74,14 +74,17 @@ export function parsePage(text: string): Page | null {
 }
 
 /**
- * The reasons that are about security. NextDNS does not mark them, so everything that is not
- * a known list counts, also reasons that did not exist when this was written.
+ * Ads, privacy and the list of the user. NextDNS does not document these names: the first two
+ * and "disguised-trackers" were seen in real answers, the others follow the same form.
  */
+const NOT_SECURITY = /^(blocklist:.*|denylist|disguised-trackers|rotating-ad-domains|native:.*)$/s;
+
+/** Everything else counts, also reasons that did not exist when this was written. */
 export function securityReasons(entry: Entry): string[] {
   if (entry.status !== "blocked") return [];
   if (entry.reasons.length === 0) return [UNKNOWN];
   const ids = entry.reasons.map((reason) => reason.id);
-  return [...new Set(ids.filter((id) => id !== "denylist" && !id.startsWith("blocklist:")))].sort();
+  return [...new Set(ids.filter((id) => !NOT_SECURITY.test(id)))].sort();
 }
 
 /** One for each device, domain and day. */
