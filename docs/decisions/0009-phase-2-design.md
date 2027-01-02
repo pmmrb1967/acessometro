@@ -264,6 +264,8 @@ controls the Windows user that deploys could turn off the silence alert.
 - The profile ID is stored as a secret too.
 - **Security blocks:** read in small pages with a saved position, using the
   reasons in 0001. An unknown reason is shown, never dropped.
+  The first real blocks, on 2027-01-02, showed that `disguised-trackers` counted as security.
+  It is a privacy setting, so it and the other privacy reasons are now left out.
   Built on 2026-12-31:
   - Every 5 minutes, after the silence check, up to 3 pages of 100 blocks. It asks only for
     blocks, so normal browsing is never read. The rest waits for the next run.

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import worker from "../ingest/index";
 import { readBlocks } from "../ingest/nextdns";
+import { parsePage, securityReasons } from "../shared/blocks";
 
 const db = env.DB;
 const START = Date.parse("2026-01-10T12:00:00.000Z");
@@ -222,7 +223,7 @@ it("stores a block with strange content instead of hiding it", async () => {
 it("does nothing without the key, and the silences are checked even if NextDNS fails", async () => {
   const get = vi.fn(() => Promise.reject(new Error("x")));
   vi.stubGlobal("fetch", get);
-  await worker.scheduled(createScheduledController(), env);
+  await worker.scheduled(createScheduledController({ scheduledTime: START }), env);
   expect(await reading()).toBeNull();
 
   await db
@@ -232,8 +233,25 @@ it("does nothing without the key, and the silences are checked even if NextDNS f
     .bind(time(0))
     .run();
   await db.prepare("INSERT INTO readings (source, position) VALUES ('nextdns', ?)").bind(time(0)).run();
-  await worker.scheduled(createScheduledController(), { ...env, NEXTDNS_API_KEY: KEY, NEXTDNS_PROFILE: PROFILE });
+  await worker.scheduled(createScheduledController({ scheduledTime: START }), { ...env, NEXTDNS_API_KEY: KEY, NEXTDNS_PROFILE: PROFILE });
   expect(get).toHaveBeenCalledOnce();
   expect(await reading()).toMatchObject({ error: "unreachable" });
   expect(await db.prepare("SELECT count(*) AS n FROM silences").first("n")).toBe(1);
+});
+
+it.each([
+  [["disguised-trackers"], []],
+  [["rotating-ad-domains"], []],
+  [["native:example"], []],
+  [["disguised-trackers", "free-hosting"], ["free-hosting"]],
+  // Shown, because nobody knows what it is.
+  [["something-new"], ["something-new"]],
+])("privacy is not security: %j", (ids, expected) => {
+  const page = parsePage(
+    JSON.stringify({
+      data: [entry(1, "a.example.com", ...ids)],
+      meta: { pagination: { cursor: null } },
+    }),
+  );
+  expect(page?.entries.map(securityReasons)).toEqual([expected]);
 });
